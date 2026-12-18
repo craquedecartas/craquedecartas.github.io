@@ -254,6 +254,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-aovivo',d:'18/12/2026',t:'🎮 Partida ao vivo com amigo',i:['Na aba Jogadores, em Meus amigos, toque em 🎮 pra chamar um amigo pra jogar ao vivo.','Os dois assistem ao mesmo jogo ao mesmo tempo. No intervalo cada um escolhe a tática (Atacar, Equilibrar ou Segurar), e isso muda o 2º tempo.','O ⚔️ continua sendo o desafio rápido contra o time salvo.']},
  {id:'n2026-12-18-amizade',d:'18/12/2026',t:'🤝 Pedidos de amizade',i:['Quando você toca em ➕ Amigo, a pessoa recebe um pedido na aba Jogadores e pode aceitar.','Enquanto ela não aceita, aparece "aguardando" na sua lista de amigos.']},
  {id:'n2026-12-18-denuncia',d:'18/12/2026',t:'🚩 Denunciar perfil',i:['Viu um nome ofensivo, foto imprópria ou trapaça? Toque em 🚩 no perfil da pessoa, na aba Jogadores.','O criador do jogo analisa e pode tirar a pessoa do ranking.']},
  {id:'n2026-12-18-seg',d:'18/12/2026',t:'🛡️ Ranking mais seguro',i:['O servidor agora confere os pontos do ranking: ninguém consegue subir mais rápido do que daria jogando de verdade.','Dados estranhos de perfil (overall, cartas, insígnias impossíveis) são ignorados.']},
@@ -3287,6 +3288,7 @@ function frFetch(){
 function viewJogadoresOn(){
   onLoad();
   const my=window.__cdc.uid,hid=!!state.profile.hideOnline,out=[];
+  out.push(...lvCard());
   out.push(h('div',{class:'card'},h('h2',null,'🌍 Jogadores'),
     h('div',{class:'mut'},'Toque em ⚔️ Desafiar: a partida usa o time salvo da pessoa, então ela não precisa estar online. É amistoso: não vale pontos nem baús.'),
     h('div',{class:'mut',style:'margin-top:6px'},hid?'Seu perfil está oculto: ninguém te vê nem te desafia.':'Seu perfil e seu time estão visíveis para os outros jogadores.'),
@@ -3306,7 +3308,7 @@ function viewJogadoresOn(){
   if(FL.length){const fc=h('div',{class:'card'},h('h2',null,'👥 Meus amigos'));
     FL.forEach(f=>{const q=onL.find(x=>x.uid===f.uid)||frCache[f.uid];
       fc.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,(q?q.n:f.n)+(q?' · '+q.rk+' · OVR '+q.ov:'')+(f.ok?'':' · aguardando')),
-        h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',disabled:!(q&&q.code),onclick:()=>challenge(q)},'⚔️'),h('button',{class:'btn ghost small',type:'button','aria-label':'Remover amigo',onclick:()=>frToggle(f)},'✕'))))});
+        h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',title:'Partida ao vivo',disabled:!!lv,onclick:()=>lvInvite(f)},'🎮'),h('button',{class:'btn small',type:'button',title:'Desafiar (time salvo)',disabled:!(q&&q.code),onclick:()=>challenge(q)},'⚔️'),h('button',{class:'btn ghost small',type:'button','aria-label':'Remover amigo',onclick:()=>frToggle(f)},'✕'))))});
     frFetch();out.push(fc)}
   if(frMsg)out.push(h('div',{class:'card',style:'font-weight:700'},frMsg));
   {const op=ownerPanel();if(op)out.push(op)}
@@ -3394,6 +3396,7 @@ function inbStart(){
     L.filter(m=>m.k==='facc').forEach(m=>{const f=frList().find(x=>x.uid===m.from);if(f&&!f.ok){f.ok=1;ch=true;frMsg='🤝 '+m.fn+' aceitou sua amizade!'}inbDel(m.id)});
     frReq=L.filter(m=>m.k==='freq').filter(m=>{const f=frList().find(x=>x.uid===m.from);if(f){if(!f.ok){f.ok=1;ch=true}inbSend(m.from,'facc','').catch(()=>{});inbDel(m.id);return false}return true});
     if(ch)save();
+    lvInv=L.filter(m=>m.k==='live');
     inbL=L.filter(m=>m.k==='offer');render();
   },()=>{inbOn=false});
 }
@@ -3435,6 +3438,85 @@ function ownerPanel(){
     h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',onclick:()=>{banSet(r.t,!banS.has(r.t))}},banS.has(r.t)?'Desbanir':'Banir'),h('button',{class:'btn ghost small',type:'button',onclick:()=>repDel(r.id)},'Apagar')))));
   if(banS.size)c.append(h('div',{class:'mut',style:'margin-top:8px'},'Banidos: '+banS.size));
   return c;
+}
+/* ---------- PARTIDA AO VIVO (online, com tática no intervalo) ---------- */
+let lv=null,lvD=null,lvMsg='',lvClk=0,lvT=null,lvInv=[],lvSaved='';
+const LV_TAC={atk:['⚔️ Atacar',1.45,1.2],eq:['⚖️ Equilibrar',1,1],def:['🛡️ Segurar',.6,.75]};
+function lvRng(str){let a=2166136261;for(let i=0;i<str.length;i++){a^=str.charCodeAt(i);a=Math.imul(a,16777619)}let sd=a>>>0;return()=>{sd=(sd+0x6D2B79F5)>>>0;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function lvSim(D){
+  const A=readCode(D.ac),B=readCode(D.bc);if(!A||!B)return null;
+  const df=A.ovr-B.ovr;
+  const goals=(r,lam,T,m0,a,out)=>{const L=Math.exp(-lam);let k=0,p=1;do{k++;p*=r()}while(p>L);k=Math.min(5,k-1);
+    const att=T.pl.map(x=>({x,w:x.ovr*(SCW[x.pos]||0)})).filter(y=>y.w>0),tot=att.reduce((s,y)=>s+y.w,0);
+    for(let i=0;i<k;i++){let q=r()*tot,who=att[0].x.name;for(const y of att){q-=y.w;if(q<=0){who=y.x.name;break}}out.push({m:m0+Math.floor(r()*45),a,who})}};
+  const r1=lvRng(D.id+'|1'),h1=[];
+  goals(r1,Math.max(.15,(1.35+df*.1)/2),A,1,true,h1);goals(r1,Math.max(.15,(1.35-df*.1)/2),B,1,false,h1);h1.sort((x,y)=>x.m-y.m);
+  let h2=null,pen=null;
+  if(D.ta&&D.tb&&LV_TAC[D.ta]&&LV_TAC[D.tb]){
+    const r2=lvRng(D.id+'|2|'+D.ta+D.tb);h2=[];
+    goals(r2,Math.max(.12,(1.35+df*.1)/2*LV_TAC[D.ta][1]*LV_TAC[D.tb][2]),A,46,true,h2);
+    goals(r2,Math.max(.12,(1.35-df*.1)/2*LV_TAC[D.tb][1]*LV_TAC[D.ta][2]),B,46,false,h2);h2.sort((x,y)=>x.m-y.m);
+    const ga=h1.concat(h2).filter(e=>e.a).length,gb=h1.length+h2.length-ga;
+    if(ga===gb){try{pen=autoPens(A,B,r2)}catch(e){}}
+  }
+  return{A,B,h1,h2,pen};
+}
+function lvOpen(rid){
+  lvStop();lv={rid};lvClk=0;lvSaved='';
+  lv.un=window.__cdc.fs.collection('rooms').doc(rid).onSnapshot(sn=>{if(!sn.exists)return;lvD=Object.assign({id:rid},sn.data());lvGo()},()=>{lvMsg='A partida ao vivo caiu.';lvStop();render()});
+  tab='jogadores';render();scrollTo(0,0);
+}
+function lvStop(){try{lv&&lv.un&&lv.un()}catch(e){}clearInterval(lvT);lvT=null;lv=null;lvD=null}
+function lvGo(){
+  if(!lvD||lvT)return render();
+  const S=lvD.ac&&lvD.bc?lvSim(lvD):null;
+  if(S&&(lvClk<45||(S.h2&&lvClk<90)))lvT=setInterval(()=>{const Sx=lvSim(lvD);if(!Sx){clearInterval(lvT);lvT=null;return}
+    const lim=Sx.h2?90:45;if(lvClk<lim)lvClk++;if(lvClk>=lim){clearInterval(lvT);lvT=null}if(tab==='jogadores')render()},300);
+  render();
+}
+function lvInvite(f){
+  const code=myCode();if(!code){frMsg='Complete o seu time antes.';return render()}
+  const C=window.__cdc,ref=C.fs.collection('rooms').doc();
+  ref.set({a:C.uid,b:f.uid,an:cl(state.profile.name,30)||'Jogador',bn:cl(f.n,30),ac:code,bc:'',ta:'',tb:'',at:C.ts()})
+    .then(()=>inbSend(f.uid,'live',ref.id)).then(()=>{lvMsg='Convite enviado! Esperando '+f.n+' entrar…';lvOpen(ref.id)}).catch(()=>{frMsg='Não consegui criar a partida (confira as regras do Firebase).';render()});
+}
+function lvJoin(m){
+  const code=myCode();if(!code){frMsg='Complete o seu time antes.';return render()}
+  window.__cdc.fs.collection('rooms').doc(m.code).update({bc:code}).then(()=>{inbDel(m.id);lvInv=lvInv.filter(x=>x!==m);lvMsg='';lvOpen(m.code)}).catch(()=>{inbDel(m.id);lvInv=lvInv.filter(x=>x!==m);frMsg='Esse convite expirou.';render()});
+}
+function lvPick(t){const me=window.__cdc.uid===lvD.a?'ta':'tb';window.__cdc.fs.collection('rooms').doc(lvD.id).update({[me]:t}).catch(()=>{})}
+function lvCard(){
+  const out=[];
+  lvInv.forEach(m=>out.push(h('div',{class:'card',style:'border:2px solid var(--ac)'},h('b',null,'🎮 '+m.fn+' te chamou pra uma partida ao vivo!'),
+    h('div',{class:'row',style:'margin-top:8px;gap:8px'},h('button',{class:'btn small',type:'button',onclick:()=>lvJoin(m)},'Jogar agora'),h('button',{class:'btn ghost small',type:'button',onclick:()=>{inbDel(m.id);lvInv=lvInv.filter(x=>x!==m);render()}},'Recusar')))));
+  if(!lv)return out;
+  const D=lvD,c=h('div',{class:'card',style:'border:2px solid var(--ac)'},h('h2',null,'🎮 Partida ao vivo'));
+  out.push(c);
+  const close=h('button',{class:'btn ghost small',type:'button',style:'margin-top:10px',onclick:()=>{lvStop();lvMsg='';render()}},'Sair');
+  if(!D){c.append(h('div',{class:'mut'},'Conectando…'),close);return out}
+  const iA=window.__cdc.uid===D.a,myN=iA?D.an:D.bn,opN=iA?D.bn:D.an;
+  if(!D.bc){c.append(h('div',{class:'mut'},lvMsg||'Esperando '+opN+' aceitar o convite…'),close);return out}
+  const S=lvSim(D);if(!S){c.append(h('div',null,'Time inválido.'),close);return out}
+  const evs=S.h1.concat(S.h2||[]).filter(e=>e.m<=lvClk),gm=evs.filter(e=>e.a===iA).length,go=evs.length-gm;
+  const TA=iA?S.A:S.B,TB=iA?S.B:S.A;
+  c.append(h('div',{style:'display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px;margin:6px 0'},
+    h('span',{style:'flex:1;overflow-wrap:anywhere'},TA.name),h('span',{style:'font-size:28px;padding:0 10px'},gm+' × '+go),h('span',{style:'flex:1;text-align:right;overflow-wrap:anywhere'},TB.name)),
+    h('div',{class:'mut',style:'text-align:center'},'⏱️ '+lvClk+"' · OVR "+TA.ovr+' × '+TB.ovr));
+  evs.slice().reverse().forEach(e=>c.append(h('div',{class:'ev'},e.m+"' ⚽ "+e.who+' ('+(e.a===iA?TA.name:TB.name)+')')));
+  if(lvClk>=45&&!S.h2){
+    const mine=iA?D.ta:D.tb;
+    if(!mine)c.append(h('div',{style:'margin-top:10px;font-weight:800'},'Intervalo! Escolha sua tática:'),h('div',{class:'row',style:'gap:8px;margin-top:6px'},...Object.keys(LV_TAC).map(k=>h('button',{class:'btn small',type:'button',onclick:()=>lvPick(k)},LV_TAC[k][0]))));
+    else c.append(h('div',{class:'mut',style:'margin-top:10px'},'Você escolheu '+LV_TAC[mine][0]+'. Esperando '+opN+' escolher…'));
+  }
+  if(S.h2&&lvClk>=90){
+    const pen=S.pen,pm=pen?(iA?pen.a:pen.b):0,po=pen?(iA?pen.b:pen.a):0,win=gm>go||(pen&&(iA?pen.aWin:!pen.aWin));
+    c.append(h('div',{style:'margin-top:10px;font-size:18px;font-weight:800'},gm===go&&!pen?'Empate!':(win?'🏆 Vitória sua!':'Derrota dessa vez.')),
+      pen?h('div',{class:'mut'},'Pênaltis: '+pm+' × '+po):'',
+      h('div',{class:'mut'},'Táticas: você '+LV_TAC[iA?D.ta:D.tb][0]+' · '+opN+' '+LV_TAC[iA?D.tb:D.ta][0]+'. Amistoso: não vale pontos nem baús.'));
+    if(lvSaved!==D.id){lvSaved=D.id;const fr=state.friend=state.friend||{k:[],l:[]};fr.l.push({ts:Date.now(),r:gm>go?'V':gm<go?'D':'E',gp:gm,gc:go,adv:opN+' (ao vivo)',esq:TA.name});if(fr.l.length>100)fr.l.shift();save()}
+  }
+  c.append(close);
+  return out;
 }
 function challenge(q){
   if(!q.code){fErr=q.n+' ainda não montou um time completo.';render();return}
