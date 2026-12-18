@@ -3339,6 +3339,7 @@ let onL=[],onAt=0,onBusy=false,onErr='',onPubAt=0,onPubT=null,onQ='';
 const onOK=()=>!!(window.__cdc&&window.__cdc.uid);
 function onPub(force){
   if(!onOK())return;
+  if(syncPending){clearTimeout(onPubT);onPubT=setTimeout(()=>onPub(force),3000);return}
   const run=()=>{onPubAt=Date.now();const C=window.__cdc,ref=C.fs.collection('profiles').doc(C.uid);
     const mp=miniProfile();
     if(state.profile.hideOnline){ref.set({p:'',code:'',pt:Math.max(0,Math.floor(mp.pt)||0),up:C.ts()}).catch(()=>{});return}
