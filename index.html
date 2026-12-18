@@ -254,6 +254,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-seg',d:'18/12/2026',t:'🛡️ Ranking mais seguro',i:['O servidor agora confere os pontos do ranking: ninguém consegue subir mais rápido do que daria jogando de verdade.','Dados estranhos de perfil (overall, cartas, insígnias impossíveis) são ignorados.']},
  {id:'n2026-12-18-kits',d:'18/12/2026',t:'👕 Mais uniformes',i:['Em Meu clube (aba Time) agora tem 9 modelos de camisa: listras, faixas, faixa no peito, diagonal, meio a meio, xadrez, ombros e risca fina.','Também tem 16 combinações de cores prontas, número na camisa e o botão ⇄ Inverter as cores.']},
  {id:'n2026-12-18-convite',d:'18/12/2026',t:'📣 Convide os amigos',i:['Na aba Jogadores tem o botão Convidar amigos, que manda o link do jogo pelo zap ou por onde você quiser.','E no rodapé agora tem a página de Privacidade, explicando quais dados o jogo guarda.']},
  {id:'n2026-12-18-amigos',d:'18/12/2026',t:'👥 Amigos e trocas online',i:['Na aba Jogadores, toque em ➕ Amigo pra adicionar alguém. Seus amigos ficam numa lista no topo, com desafio rápido.','Nas trocas de cartas, a oferta pode ir direto pro amigo (📨 Enviar pro amigo), sem copiar código.','Quem recebe vê em 📬 Ofertas recebidas, aceita, e a troca conclui sozinha dos dois lados.']},
@@ -3138,7 +3139,8 @@ function cleanBase(o){
   q.fr=P_FR.some(x=>x[0]&&x[0]===o.fr)?o.fr:'';q.ti=P_TI.some(x=>x[0]&&x[0]===o.ti)?o.ti:'';q.bk=P_BK.some(x=>x[0]&&x[0]===o.bk)?o.bk:'';
   q.cd=o.cd&&typeof o.cd==='object'&&cl(o.cd.n,24)?{n:cl(o.cd.n,24),o:Math.min(130,n(o.cd.o)),p:cl(o.cd.p,4)}:null;
   q.mr=Math.min(RANKS.length-1,n(o.mr));q.tw=n(o.tw);q.ub=(Array.isArray(o.ub)?o.ub:[]).filter((id,i,a)=>PGATE.includes(id)&&a.indexOf(id)===i);q.sg=typeof o.sg==='string'?o.sg.slice(0,24):'';
-  q.pc=Math.min(100,n(o.pc));q.gp=n(o.gp);q.gc=n(o.gc);q.bs=n(o.bs);q.fm=String(o.fm||'').replace(/[^VED]/g,'').slice(-5);q.cn=n(o.cn);q.bc=cl(o.bc,24);q.bo=Math.min(99,n(o.bo));q.qa=n(o.qa);q.qt=n(o.qt);q.qs=n(o.qs);q.pw=n(o.pw);q.pl=n(o.pl);q.fo=cl(o.fo,12);q.tp=n(o.tp);q.sp=n(o.sp);
+  q.ov=Math.min(115,q.ov);q.bg=Math.min(BADGES.length,q.bg);q.V=Math.min(q.V,100000);
+  q.pc=Math.min(100,n(o.pc));q.gp=n(o.gp);q.gc=n(o.gc);q.bs=n(o.bs);q.fm=String(o.fm||'').replace(/[^VED]/g,'').slice(-5);q.cn=Math.min(n(o.cn),(typeof POOL!=='undefined'?POOL.length:9999)+200);q.bc=cl(o.bc,24);q.bo=Math.min(99,n(o.bo));q.qa=n(o.qa);q.qt=n(o.qt);q.qs=n(o.qs);q.pw=n(o.pw);q.pl=n(o.pl);q.fo=cl(o.fo,12);q.tp=n(o.tp);q.sp=n(o.sp);
   return q;
 }
 const PGATE=['pen1','lg7','lg14','tr1','trx','adm'],PSALT='cef-perfil-v1';
@@ -3329,19 +3331,19 @@ const onOK=()=>!!(window.__cdc&&window.__cdc.uid);
 function onPub(force){
   if(!onOK())return;
   const run=()=>{onPubAt=Date.now();const C=window.__cdc,ref=C.fs.collection('profiles').doc(C.uid);
-    if(state.profile.hideOnline){ref.delete().catch(()=>{});return}
     const mp=miniProfile();
+    if(state.profile.hideOnline){ref.set({p:'',code:'',pt:Math.max(0,Math.floor(mp.pt)||0),up:C.ts()}).catch(()=>{});return}
     makeThumb(v=>makeCrestThumb(cr=>{const o=Object.assign({},mp);if(v&&v.length<2600)o.ph=v;if(cr)o.cr=cr;
       let code='';try{code=myCode()}catch(e){}
-      ref.set({p:JSON.stringify(o),code,pt:mp.pt||0,up:C.ts()}).catch(()=>{})}));};
+      ref.set({p:JSON.stringify(o).slice(0,15000),code:String(code).slice(0,5000),pt:Math.max(0,Math.floor(mp.pt)||0),up:C.ts()}).catch(()=>{})}));};
   clearTimeout(onPubT);const w=Date.now()-onPubAt;
-  if(force||w>60000)run();else onPubT=setTimeout(run,60000-w);
+  if((force&&w>15000)||w>60000)run();else onPubT=setTimeout(run,Math.max(15000,60000-w)-(force?45000:0));
 }
 function onLoad(force){
   if(!onOK()||onBusy||(!force&&Date.now()-onAt<60000))return;
   onBusy=true;onErr='';
   window.__cdc.fs.collection('profiles').orderBy('pt','desc').limit(100).get().then(sn=>{
-    const L=[];sn.forEach(dc=>{try{const x=dc.data(),q=cleanProf(JSON.parse(x.p||'{}'));if(!q)return;q.uid=dc.id;q.code=typeof x.code==='string'?x.code.slice(0,5000):'';q.up=x.up&&x.up.toMillis?x.up.toMillis():0;L.push(q)}catch(e){}});
+    const L=[];sn.forEach(dc=>{try{const x=dc.data();if(!x.p)return;const q=cleanProf(JSON.parse(x.p));if(!q)return;q.pt=Math.max(0,Math.floor(+x.pt)||0);q.uid=dc.id;q.code=typeof x.code==='string'?x.code.slice(0,5000):'';q.up=x.up&&x.up.toMillis?x.up.toMillis():0;L.push(q)}catch(e){}});
     onL=L;onAt=Date.now();
   }).catch(e=>{onErr='Não consegui carregar os jogadores agora.'+(e&&e.code==='permission-denied'?' (falta publicar as regras novas no Firebase)':'')}).finally(()=>{onBusy=false;if(tab==='jogadores'||tab==='ranking')render()});
 }
