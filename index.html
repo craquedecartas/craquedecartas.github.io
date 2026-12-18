@@ -3569,7 +3569,8 @@ function play16(T,n,t){const bar=Math.floor(n/16)%4,s=n%16,[root,q]=T.ch[bar],to
  if(s%2===(T.pad?1:0)){const ar=[0,1,2,1,0,2,1,2][(s>>1)%8],x=tones[ar%tones.length]+12;tone(t,mtof(x),sd*1.6,T.arp,.035)}
  const m=PH[Math.floor(n/64)%2][(n%64)];if(m!=null)tone(t,mtof(m),sd*(T.pad?3.2:1.8),T.lead,T.lv)}
 function tick(){if(!playing)return;const sd=60/tk.bpm/4;while(nextT<ctx.currentTime+.18){const sw=(step%2)?sd*tk.sw:0;play16(tk,step,nextT+sw);nextT+=sd;step++}}
-function start(){init();if(!ctx)return;tk=TR[st.track]||TR[0];PH=phrases(tk);vol();step=0;playing=true;ctx.resume();nextT=ctx.currentTime+.08;clearInterval(timer);timer=setInterval(tick,30);tick()}
+function start(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}/* iPhone: toca mesmo no modo silencioso */
+ init();if(!ctx)return;tk=TR[st.track]||TR[0];PH=phrases(tk);vol();step=0;playing=true;ctx.resume();nextT=ctx.currentTime+.08;clearInterval(timer);timer=setInterval(tick,30);tick()}
 function stop(){playing=false;clearInterval(timer);if(ctx)ctx.suspend()}
 const btn=document.createElement('button');btn.id='musBtn';btn.type='button';btn.setAttribute('aria-label','Música');
 const pan=document.createElement('div');pan.id='musPan';
