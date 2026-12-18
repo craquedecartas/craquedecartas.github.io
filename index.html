@@ -328,7 +328,7 @@ if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
 firebase.initializeApp(FB_CONFIG);
 /* App Check (reCAPTCHA v3): cole a chave do site aqui para ligar */
-const RECAPTCHA_KEY='6Ldqh0ouAAAAALVS0_eauG0exZQYXdRbWJ1PeO8M';
+const RECAPTCHA_KEY=''; /* chave do site: 6Ldqh0ouAAAAALVS0_eauG0exZQYXdRbWJ1PeO8M (desligado: atrasava o carregamento) */
 if(RECAPTCHA_KEY&&firebase.appCheck){try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),true)}catch(e){}}
 const auth=firebase.auth(),fs=firebase.firestore();
 const ready=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u)})});
@@ -3449,11 +3449,11 @@ async function upgrade0(){
   const tw=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
   try{
     if(!window.claude||!window.claude.use)return;
-    const [user,db]=await Promise.all([tw(window.claude.use('user'),10000),tw(window.claude.use('db'),10000)]);
+    const [user,db]=await Promise.all([tw(window.claude.use('user'),20000),tw(window.claude.use('db'),20000)]);
     if(!user||!db)return;
     const id=await tw(user.id(),10000);if(!id)return;
     const ref=db.doc('data/users/'+id+'/state');
-    let snap=await tw(ref.get(),10000);
+    let snap=await tw(ref.get(),25000);
     for(let k=0;k<2&&snap&&snap.metadata&&snap.metadata.fromCache;k++){await new Promise(r=>setTimeout(r,1500));snap=await tw(ref.get(),10000)}
     if(!snap)return;
     const fresh=!(snap.metadata&&snap.metadata.fromCache);
