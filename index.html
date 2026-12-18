@@ -328,7 +328,7 @@ if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
 firebase.initializeApp(FB_CONFIG);
 /* App Check (reCAPTCHA v3): cole a chave do site aqui para ligar */
-const RECAPTCHA_KEY='';
+const RECAPTCHA_KEY='6Ldqh0ouAAAAALVS0_eauG0exZQYXdRbWJ1PeO8M';
 if(RECAPTCHA_KEY&&firebase.appCheck){try{firebase.appCheck().activate(RECAPTCHA_KEY,true)}catch(e){}}
 const auth=firebase.auth(),fs=firebase.firestore();
 const ready=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u)})});
