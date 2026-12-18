@@ -252,6 +252,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-convite',d:'18/12/2026',t:'📣 Convide os amigos',i:['Na aba Jogadores tem o botão Convidar amigos, que manda o link do jogo pelo zap ou por onde você quiser.','E no rodapé agora tem a página de Privacidade, explicando quais dados o jogo guarda.']},
  {id:'n2026-12-18-amigos',d:'18/12/2026',t:'👥 Amigos e trocas online',i:['Na aba Jogadores, toque em ➕ Amigo pra adicionar alguém. Seus amigos ficam numa lista no topo, com desafio rápido.','Nas trocas de cartas, a oferta pode ir direto pro amigo (📨 Enviar pro amigo), sem copiar código.','Quem recebe vê em 📬 Ofertas recebidas, aceita, e a troca conclui sozinha dos dois lados.']},
  {id:'n2026-12-18-online',d:'18/12/2026',t:'🌍 Jogo online!',i:['Quem entra com o Google aparece no Ranking mundial (top 100).','Na aba Jogadores dá pra ver o perfil de todo mundo e tocar em ⚔️ Desafiar: a partida usa o time salvo da pessoa, sem precisar de código nem estar online.','É amistoso: não vale pontos nem baús. Quer sumir da lista? Use Ocultar meu perfil.']},
  {id:'n2026-12-17-nome',d:'17/12/2026',t:'⚽ Agora somos Craque de Cartas!',i:['O jogo ganhou nome próprio: Craque de Cartas.','Nada muda no seu save: cartas, moedas, ranking e insígnias continuam iguais.']},
@@ -905,6 +906,7 @@ function viewInicio(){
     pcu.cd?h('div',{style:'margin-top:10px;width:92px'},cardEl(pcu.cd,false,()=>{})):null,
     h('button',{class:'btn ghost small',style:'margin-top:8px',onclick:()=>{tab='perfil';render()}},'Editar perfil'))));
   v.push(loginCard());
+  {const ac=adCard();if(ac)v.push(ac)}
   v.push(missionsCard());
   v.push(eventCard());
   v.push(seasonCard());
@@ -958,6 +960,47 @@ async function installDo(){
   try{await navigator.clipboard.writeText(GAME_URL);ok=true}catch(e){}
   installMsg=(ok?'🔗 Link copiado. ':'')+'Abra o link no navegador do celular e use o passo a passo abaixo.';
   render();
+}
+/* ---------- CONVITE ---------- */
+let invMsg='';
+async function inviteDo(){
+  const txt='Bora jogar Craque de Cartas? ⚽🃏 Monta teu time, abre baús e me desafia no ranking: '+GAME_URL;
+  try{if(navigator.share){await navigator.share({title:'Craque de Cartas',text:txt,url:GAME_URL});invMsg='Convite enviado!';return render()}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);invMsg='Convite copiado! Cola no zap dos amigos.'}catch(e){invMsg=txt}
+  render();
+}
+function inviteCard(){return h('div',{class:'card'},h('h2',null,'📣 Chame os amigos'),h('div',{class:'mut'},'Quanto mais gente, mais desafio no ranking. Mande o link no zap, no grupo da sala ou do futebol.'),
+  h('div',{class:'row',style:'margin-top:8px;gap:8px'},h('button',{class:'btn',type:'button',onclick:inviteDo},'Convidar amigos'),
+    h('a',{class:'btn ghost',href:'https://wa.me/?text='+encodeURIComponent('Bora jogar Craque de Cartas? ⚽🃏 '+GAME_URL),target:'_blank',rel:'noopener'},'WhatsApp')),
+  invMsg?h('div',{style:'margin-top:8px;font-weight:700;overflow-wrap:anywhere'},invMsg):null)}
+/* ---------- ANÚNCIOS (desligados até ter o código do AdSense) ---------- */
+const ADS_CLIENT=''; /* ex.: 'ca-pub-1234567890123456' — deixe vazio para desligar */
+const ADS_SLOT='';   /* id do bloco do banner do rodapé */
+const AD_REWARD=30,AD_MAX=3;
+let adReady=false,adMsg='';
+if(ADS_CLIENT&&!window.claude?.hot){try{
+  const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS_CLIENT;
+  sc.setAttribute('data-ad-frequency-hint','60s');document.head.append(sc);
+  window.adsbygoogle=window.adsbygoogle||[];window.adBreak=window.adConfig=function(o){adsbygoogle.push(o)};
+  adConfig({preloadAdBreaks:'on',sound:'on',onReady:()=>{adReady=true}});
+  if(ADS_SLOT)addEventListener('load',()=>{const f=document.getElementById('status');if(!f)return;const ins=document.createElement('ins');ins.className='adsbygoogle';ins.style.cssText='display:block;max-width:760px;margin:8px auto;min-height:60px';ins.setAttribute('data-ad-client',ADS_CLIENT);ins.setAttribute('data-ad-slot',ADS_SLOT);ins.setAttribute('data-ad-format','horizontal');ins.setAttribute('data-full-width-responsive','true');f.after(ins);try{adsbygoogle.push({})}catch(e){}});
+}catch(e){}}
+function adLeft(){const d=deck();return d.adDay===dayKey()?AD_MAX-(d.adN||0):AD_MAX}
+function adWatch(){
+  if(!adReady||adLeft()<=0)return;
+  let shown=false;
+  adBreak({type:'reward',name:'moedas',
+    beforeReward:show=>{shown=true;show()},
+    adViewed:()=>{const d=deck();if(d.adDay!==dayKey()){d.adDay=dayKey();d.adN=0}d.adN++;d.coins+=AD_REWARD;adMsg='🪙 +'+AD_REWARD+' moedas! Valeu por apoiar o jogo.';change()},
+    adDismissed:()=>{adMsg='O vídeo foi fechado antes do fim, então não rendeu moedas.';render()},
+    adBreakDone:()=>{if(!shown){adMsg='Sem vídeo disponível agora. Tente mais tarde.';render()}}});
+}
+function adCard(){
+  if(!ADS_CLIENT||!adReady)return null;
+  const n=adLeft();
+  return h('div',{class:'card'},h('h2',null,'📺 Moedas grátis'),h('div',{class:'mut'},'Assista um vídeo curto e ganhe '+AD_REWARD+' moedas. Até '+AD_MAX+' por dia.'),
+    h('button',{class:'btn',type:'button',style:'margin-top:8px',disabled:n<=0,onclick:adWatch},n>0?'Assistir ('+n+' hoje)':'Volte amanhã'),
+    adMsg?h('div',{style:'margin-top:8px;font-weight:700'},adMsg):null);
 }
 function installCard(){
   const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua),and=/Android/i.test(ua);
@@ -3202,6 +3245,7 @@ function viewJogadoresOn(){
       h('button',{class:'btn ghost small',type:'button',disabled:onBusy,onclick:()=>onLoad(true)},onBusy?'Carregando…':'↻ Atualizar'))));
   if(fErr)out.push(h('div',{class:'card',style:'font-weight:700;color:var(--bad,#b3261e)'},fErr));
   if(onErr)out.push(h('div',{class:'card',style:'font-weight:700'},onErr));
+  out.push(inviteCard());
   const qi=h('input',{placeholder:'Buscar jogador pelo nome','aria-label':'Buscar jogador',value:onQ});
   qi.addEventListener('input',e=>{onQ=e.target.value;const t=onQ.trim().toLowerCase();document.querySelectorAll('[data-pn]').forEach(el=>{el.style.display=!t||el.dataset.pn.includes(t)?'':'none'})});
   out.push(h('div',{class:'fld'},qi));
