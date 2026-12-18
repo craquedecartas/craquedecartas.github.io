@@ -3463,8 +3463,10 @@ async function upgrade0(){
     const prog=st=>{try{const d=st.deck||{};return (st.matches||[]).length*3+((d.owned||[]).length)+Object.keys(d.badges||{}).length+((d.coinStat&&d.coinStat.e)||0)/10}catch(e){return 0}};
     let useCloud=false;
     if(cd&&cd.json){
-      if(state.cloudTs)useCloud=(cd.updated||0)>state.cloudTs;
-      else{let cs=null;try{cs=JSON.parse(cd.json)}catch(e){}useCloud=!!cs&&prog(cs)>=prog(state)}
+      let cs=null;try{cs=JSON.parse(cd.json)}catch(e){}
+      if(!cs)useCloud=false;
+      else if(state.cloudTs)useCloud=(cd.updated||0)>state.cloudTs&&!(prog(state)>20&&prog(cs)<prog(state)*0.5);/* não deixa um save quase vazio de outro aparelho apagar o progresso daqui */
+      else useCloud=prog(cs)>=prog(state);
     }
     let loaded=false;
     if(useCloud){loaded=true;
