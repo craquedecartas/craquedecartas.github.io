@@ -705,17 +705,17 @@ function seaClaim(){
 let seaMsg='';
 /* ---------- PASSE DA TEMPORADA ---------- */
 const PASS_XP={win:30,winhard:20,play:10,goals:2,quizok:25,quiz:10,chest:15,login:20,tourdone:40,friend:15,upgrade:10,shop:5,mission:25},PASS_LV=100,PASS_N=30;
-const PASS_RW=[null,[80],['m'],[100],[120],['p'],[140],[160],['m'],[180],['t','Craque da Temporada'],[200],['p'],[220],[240],['o'],[260],[280],['m'],[300],['f','Moldura do Passe'],[320],['p'],[340],[360],['b','Fundo do Passe'],[380],['o'],[400],[450],['c','Carta Craque da Temporada']];
+const PASS_RW=[null,[80],['m'],[100],[120],['p'],[140],[160],['m'],[180],['ti','Craque da Temporada'],[200],['p'],[220],[240],['o'],[260],[280],['m'],[300],['f','Moldura do Passe'],[320],['p'],[340],[360],['b','Fundo do Passe'],[380],['o'],[400],[450],['c','Carta Craque da Temporada']];
 let passMsg='';
 function passOf(d){const k=seaInfo().k;if(!d.pass||d.pass.k!==k)d.pass={k,xp:0,got:[]};return d.pass}
 function passXP(type,n){const x=PASS_XP[type];if(!x)return;const d=deck(),P=passOf(d),before=Math.floor(P.xp/PASS_LV);P.xp=Math.min(PASS_LV*PASS_N,P.xp+x*n);const after=Math.floor(P.xp/PASS_LV);if(after>before)passMsg='🎟️ Nível '+Math.min(PASS_N,after)+' do passe liberado!'}
-function passRwTxt(r){if(!r)return'';if(typeof r[0]==='number')return'🪙 '+r[0];if(CHEST[r[0]])return CHEST[r[0]].ico+' '+CHEST[r[0]].n;return{t:'🏷️ Título',f:'🖼️ Moldura',b:'🎨 Fundo',c:'⭐ Carta especial'}[r[0]]+(r[1]?': '+r[1]:'')}
+function passRwTxt(r){if(!r)return'';if(typeof r[0]==='number')return'🪙 '+r[0];if(CHEST[r[0]])return CHEST[r[0]].ico+' '+CHEST[r[0]].n;return{ti:'🏷️ Título',f:'🖼️ Moldura',b:'🎨 Fundo',c:'⭐ Carta especial'}[r[0]]+(r[1]?': '+r[1]:'')}
 function passGive(d,lv){
   const r=PASS_RW[lv],P=passOf(d);if(!r||P.got.includes(lv))return'';
   P.got.push(lv);
   if(typeof r[0]==='number')d.coins+=r[0];
   else if(CHEST[r[0]])d.chests[r[0]]=(d.chests[r[0]]||0)+1;
-  else if(r[0]==='t'){d.badges.ps10=d.badges.ps10||Date.now()}
+  else if(r[0]==='ti'){d.badges.ps10=d.badges.ps10||Date.now()}
   else if(r[0]==='f'){d.badges.ps20=d.badges.ps20||Date.now()}
   else if(r[0]==='b'){d.badges.ps25=d.badges.ps25||Date.now()}
   else if(r[0]==='c'){const id='spP'+P.k.replace(/[^0-9a-z]/gi,'');if(!d.players.find(x=>x.id===id))d.players.push({id,name:'Craque '+(typeof monthTxt==='function'?monthTxt(P.k):P.k),pos:'CA',ovr:88,liga:'BR'});if(!d.owned.includes(id))d.owned.push(id);d.chests.e=(d.chests.e||0)+1}
@@ -732,7 +732,7 @@ function passCard(){
   const track=h('div',{style:'display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;margin-top:6px'});
   for(let i=1;i<=PASS_N;i++){const r=PASS_RW[i],got=P.got.includes(i),open=i<=lv,big=typeof r[0]!=='number';
     track.append(h('div',{title:passRwTxt(r),style:'flex:none;width:'+(big?92:70)+'px;text-align:center;padding:8px 4px;border-radius:12px;border:2px solid '+(got?'var(--line)':open?'var(--ac)':'var(--line)')+';background:var(--bg);opacity:'+(got?.55:open?1:.8)},
-      h('div',{class:'mut',style:'font-size:11px'},'Nv '+i),h('div',{style:'font-size:22px'},got?'✅':typeof r[0]==='number'?'🪙':CHEST[r[0]]?CHEST[r[0]].ico:{t:'🏷️',f:'🖼️',b:'🎨',c:'⭐'}[r[0]]),
+      h('div',{class:'mut',style:'font-size:11px'},'Nv '+i),h('div',{style:'font-size:22px'},got?'✅':typeof r[0]==='number'?'🪙':CHEST[r[0]]?CHEST[r[0]].ico:{ti:'🏷️',f:'🖼️',b:'🎨',c:'⭐'}[r[0]]),
       h('div',{style:'font-size:11px;font-weight:700;overflow-wrap:anywhere'},typeof r[0]==='number'?String(r[0]):CHEST[r[0]]?CHEST[r[0]].n.replace('Baú de ',''):r[1])))}
   box.append(track);
   if(passMsg)box.append(h('div',{style:'margin-top:8px;font-weight:700'},passMsg));
