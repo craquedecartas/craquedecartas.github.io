@@ -3080,6 +3080,10 @@ function render(){
   applyTheme();
   renderTabs();
   $('#view').replaceChildren(...foldify({inicio:viewInicio,time:viewTime,baus:viewBaus,quiz:viewQuiz,cartas:viewCartas,jogo:viewJogo,jogadores:viewJogadores,ranking:viewRanking,perfil:viewPerfil}[tab]()));
+  try{if(tab!=='jogadores'){const n1=lvInv.length,n2=frReq.length,n3=inbL.length;if(n1||n2||n3){const go=()=>{tab='jogadores';render();scrollTo(0,0)};
+    $('#view').prepend(h('div',{class:'card',style:'border:2px solid var(--ac);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap'},
+      h('b',null,n1?'🎮 '+lvInv[0].fn+' te chamou pra uma partida ao vivo!':n2?'👋 '+frReq[0].fn+' te adicionou como amigo':'📬 Você tem '+n3+' oferta(s) de troca'),
+      h('button',{class:'btn small',type:'button',onclick:go},n1?'Jogar agora':'Ver')))}}}catch(e){}
   try{checkBadges()}catch(e){}
   {const se=$('#status');if(!/^⚠/.test(se.textContent))se.textContent=mode==='account'?'Salvo na sua conta':'Salvo só neste navegador'}
 }
