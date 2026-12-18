@@ -93,6 +93,7 @@ summary{cursor:pointer;color:var(--ac);font-weight:600}
 .hero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--card) 35%,rgba(163,230,53,.14));}
 .av{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--line);display:grid;place-items:center;font-size:32px;font-weight:800;color:var(--ac);border:3px solid var(--ac);flex:none;overflow:hidden}
 .hero h2{font-size:22px;margin:0}
+.fr-passe{border-color:#c084fc!important;animation:frpasse 2.4s linear infinite}@keyframes frpasse{0%{box-shadow:0 0 0 3px #c084fc,0 0 14px #c084fc}33%{box-shadow:0 0 0 3px #f472b6,0 0 14px #f472b6}66%{box-shadow:0 0 0 3px #f59e0b,0 0 14px #f59e0b}100%{box-shadow:0 0 0 3px #c084fc,0 0 14px #c084fc}}
 .fr-ouro{border-color:#f5c542!important;box-shadow:0 0 0 3px rgba(245,197,66,.35),0 0 14px 2px rgba(245,197,66,.65)}
 .fr-gelo{border-color:#7dd3fc!important;box-shadow:0 0 0 3px rgba(125,211,252,.35),0 0 14px 3px rgba(186,230,253,.7)}
 .fr-fogo{border-color:#fb923c!important;animation:frfire 1.4s ease-in-out infinite}
@@ -254,6 +255,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-passe',d:'18/12/2026',t:'🎟️ Passe da Temporada',i:['Novo no Início: 30 níveis por temporada, com prêmio em cada um (moedas, baús e coisas exclusivas).','Você ganha XP vencendo duelos, fazendo missões, quiz, abrindo baús, jogando liga, torneio e com amigos.','Nível 10: título Craque da Temporada. Nível 20: moldura animada. Nível 25: fundo exclusivo. Nível 30: carta especial da temporada (OVR 88).']},
  {id:'n2026-12-18-aovivo',d:'18/12/2026',t:'🎮 Partida ao vivo com amigo',i:['Na aba Jogadores, em Meus amigos, toque em 🎮 pra chamar um amigo pra jogar ao vivo.','Os dois assistem ao mesmo jogo ao mesmo tempo. No intervalo cada um escolhe a tática (Atacar, Equilibrar ou Segurar), e isso muda o 2º tempo.','O ⚔️ continua sendo o desafio rápido contra o time salvo.']},
  {id:'n2026-12-18-amizade',d:'18/12/2026',t:'🤝 Pedidos de amizade',i:['Quando você toca em ➕ Amigo, a pessoa recebe um pedido na aba Jogadores e pode aceitar.','Enquanto ela não aceita, aparece "aguardando" na sua lista de amigos.']},
  {id:'n2026-12-18-denuncia',d:'18/12/2026',t:'🚩 Denunciar perfil',i:['Viu um nome ofensivo, foto imprópria ou trapaça? Toque em 🚩 no perfil da pessoa, na aba Jogadores.','O criador do jogo analisa e pode tirar a pessoa do ranking.']},
@@ -629,6 +631,7 @@ function misRoll(d){
 }
 function mEv(type,n){
   const d=deck(),m=misRoll(d);n=n==null?1:n;
+  try{passXP(type,n)}catch(e){}
   if(type==='login'){if(m.lg===dayKey())return;m.lg=dayKey()}
   if(type==='quiz'){if(m.qz===dayKey())return;m.qz=dayKey()}
   [...m.dl.map(id=>MIS_D.find(x=>x[0]===id)),...m.wl.map(id=>MIS_W.find(x=>x[0]===id))].forEach(x=>{if(x&&x[2]===type)m.p[x[0]]=(m.p[x[0]]||0)+n});
@@ -636,7 +639,7 @@ function mEv(type,n){
 function misClaim(id){
   const d=deck(),m=misRoll(d),x=MIS_D.find(q=>q[0]===id)||MIS_W.find(q=>q[0]===id);
   if(!x||m.c[id]||(m.p[id]||0)<x[3])return;
-  m.c[id]=1;d.misDone=(d.misDone||0)+1;d.coins+=x[4];if(x[5])d.chests[x[5]]=(d.chests[x[5]]||0)+1;
+  m.c[id]=1;d.misDone=(d.misDone||0)+1;try{passXP('mission',1)}catch(e){}d.coins+=x[4];if(x[5])d.chests[x[5]]=(d.chests[x[5]]||0)+1;
   misMsg='+'+x[4]+' moedas'+(x[5]?' e 1 '+CHEST[x[5]].n:'')+' pela missão!';
   try{checkBadges()}catch(e){}
   change();
@@ -700,6 +703,41 @@ function seaClaim(){
   change();
 }
 let seaMsg='';
+/* ---------- PASSE DA TEMPORADA ---------- */
+const PASS_XP={win:30,winhard:20,play:10,goals:2,quizok:25,quiz:10,chest:15,login:20,tourdone:40,friend:15,upgrade:10,shop:5,mission:25},PASS_LV=100,PASS_N=30;
+const PASS_RW=[null,[80],['m'],[100],[120],['p'],[140],[160],['m'],[180],['t','Craque da Temporada'],[200],['p'],[220],[240],['o'],[260],[280],['m'],[300],['f','Moldura do Passe'],[320],['p'],[340],[360],['b','Fundo do Passe'],[380],['o'],[400],[450],['c','Carta Craque da Temporada']];
+let passMsg='';
+function passOf(d){const k=seaInfo().k;if(!d.pass||d.pass.k!==k)d.pass={k,xp:0,got:[]};return d.pass}
+function passXP(type,n){const x=PASS_XP[type];if(!x)return;const d=deck(),P=passOf(d),before=Math.floor(P.xp/PASS_LV);P.xp=Math.min(PASS_LV*PASS_N,P.xp+x*n);const after=Math.floor(P.xp/PASS_LV);if(after>before)passMsg='🎟️ Nível '+Math.min(PASS_N,after)+' do passe liberado!'}
+function passRwTxt(r){if(!r)return'';if(typeof r[0]==='number')return'🪙 '+r[0];if(CHEST[r[0]])return CHEST[r[0]].ico+' '+CHEST[r[0]].n;return{t:'🏷️ Título',f:'🖼️ Moldura',b:'🎨 Fundo',c:'⭐ Carta especial'}[r[0]]+(r[1]?': '+r[1]:'')}
+function passGive(d,lv){
+  const r=PASS_RW[lv],P=passOf(d);if(!r||P.got.includes(lv))return'';
+  P.got.push(lv);
+  if(typeof r[0]==='number')d.coins+=r[0];
+  else if(CHEST[r[0]])d.chests[r[0]]=(d.chests[r[0]]||0)+1;
+  else if(r[0]==='t'){d.badges.ps10=d.badges.ps10||Date.now()}
+  else if(r[0]==='f'){d.badges.ps20=d.badges.ps20||Date.now()}
+  else if(r[0]==='b'){d.badges.ps25=d.badges.ps25||Date.now()}
+  else if(r[0]==='c'){const id='spP'+P.k.replace(/[^0-9a-z]/gi,'');if(!d.players.find(x=>x.id===id))d.players.push({id,name:'Craque '+(typeof monthTxt==='function'?monthTxt(P.k):P.k),pos:'CA',ovr:88,liga:'BR'});if(!d.owned.includes(id))d.owned.push(id);d.chests.e=(d.chests.e||0)+1}
+  return passRwTxt(r);
+}
+function passClaimAll(){const d=deck(),P=passOf(d),lv=Math.floor(P.xp/PASS_LV),got=[];for(let i=1;i<=Math.min(PASS_N,lv);i++){const t=passGive(d,i);if(t)got.push(t)}passMsg=got.length?'Você coletou: '+got.join(' · '):'Nada pra coletar agora.';change()}
+function passCard(){
+  const d=deck(),P=passOf(d),I=seaInfo(),lv=Math.min(PASS_N,Math.floor(P.xp/PASS_LV)),cur=P.xp%PASS_LV,pend=[];for(let i=1;i<=lv;i++)if(!P.got.includes(i))pend.push(i);
+  const box=h('div',{class:'card'},h('h2',null,'🎟️ Passe da Temporada'),
+    h('div',{class:'mut'},'Temporada '+(I.first?'1':monthTxt(I.k))+' · acaba em '+I.left+(I.left===1?' dia':' dias')+'. Ganhe XP vencendo duelos, fazendo missões, quiz, abrindo baús, jogando liga, torneio e com amigos.'),
+    h('div',{class:'kv',style:'margin-top:8px'},h('span',null,'Nível '+lv+' de '+PASS_N),h('span',null,lv>=PASS_N?'Passe completo! 🏆':cur+' / '+PASS_LV+' XP')),
+    h('div',{style:'height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:4px'},h('div',{style:'height:100%;width:'+(lv>=PASS_N?100:cur)+'%;background:var(--ac)'})));
+  if(pend.length)box.append(h('button',{class:'btn',type:'button',style:'margin-top:10px',onclick:passClaimAll},'Coletar '+pend.length+' prêmio'+(pend.length>1?'s':'')));
+  const track=h('div',{style:'display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;margin-top:6px'});
+  for(let i=1;i<=PASS_N;i++){const r=PASS_RW[i],got=P.got.includes(i),open=i<=lv,big=typeof r[0]!=='number';
+    track.append(h('div',{title:passRwTxt(r),style:'flex:none;width:'+(big?92:70)+'px;text-align:center;padding:8px 4px;border-radius:12px;border:2px solid '+(got?'var(--line)':open?'var(--ac)':'var(--line)')+';background:var(--bg);opacity:'+(got?.55:open?1:.8)},
+      h('div',{class:'mut',style:'font-size:11px'},'Nv '+i),h('div',{style:'font-size:22px'},got?'✅':typeof r[0]==='number'?'🪙':CHEST[r[0]]?CHEST[r[0]].ico:{t:'🏷️',f:'🖼️',b:'🎨',c:'⭐'}[r[0]]),
+      h('div',{style:'font-size:11px;font-weight:700;overflow-wrap:anywhere'},typeof r[0]==='number'?String(r[0]):CHEST[r[0]]?CHEST[r[0]].n.replace('Baú de ',''):r[1])))}
+  box.append(track);
+  if(passMsg)box.append(h('div',{style:'margin-top:8px;font-weight:700'},passMsg));
+  return box;
+}
 function seasonCard(){
   const d=deck(),s=seaRoll(d),I=seaInfo(),T=seaT(I.k),t=seaTier(s.pts||0,I.k),nx=T[t+1];
   const box=h('div',{class:'card'},h('h2',null,'Temporada'),
@@ -935,6 +973,7 @@ function viewInicio(){
   {const ac=adCard();if(ac)v.push(ac)}
   v.push(missionsCard());
   v.push(eventCard());
+  v.push(passCard());
   v.push(seasonCard());
   v.push(resultsCard('Meus resultados',state.matches,'Ainda sem partidas. Jogue um duelo na aba Time.'));
   v.push(scorersCard());
@@ -3094,9 +3133,9 @@ const cl=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\
 /* ---------- personalização do perfil ---------- */
 const PRK=d=>Math.max(d.maxRank||0,rankOf(d.pts||0).idx);
 const hasB=(d,id)=>!!(d.badges&&d.badges[id]);
-const P_FR=[['','Padrão','cor do seu rank',d=>true],['ouro','Dourada','rank Ouro',d=>PRK(d)>=2],['gelo','Gelo','insígnia Sangue frio',d=>hasB(d,'pen1')],['fogo','Fogo','insígnia Semana completa',d=>hasB(d,'lg7')],['neon','Neon','insígnia Campeão do Torneio',d=>hasB(d,'tr1')],['diamante','Diamante','rank Diamante',d=>PRK(d)>=4],['real','Realeza','rank Lenda',d=>PRK(d)>=7],['cosmos','Cósmica','só o criador do jogo',d=>hasB(d,'adm')]];
-const P_TI=[['','Sem título','',d=>true],['novato','Novato','todo mundo tem',d=>true],['fiel','Fiel da casa','insígnia Fiel da casa',d=>hasB(d,'lg14')],['frio','Sangue frio','insígnia Sangue frio',d=>hasB(d,'pen1')],['campeao','Campeão de torneios','vença um torneio',d=>(d.tourW||0)>=1],['colec','Colecionador','tenha 40 cartas',d=>(d.owned||[]).length>=40],['mestre','Mestre dos duelos','rank Mestre',d=>PRK(d)>=5],['infernal','Domador do Infernal','insígnia Campeão Infernal',d=>hasB(d,'trx')],['lenda','Lenda viva','rank Lenda',d=>PRK(d)>=7],['criador','Criador do Jogo','só o criador do jogo',d=>hasB(d,'adm')]];
-const P_BK=[['','Padrão','',d=>true,''],['campo','Gramado','livre',d=>true,'linear-gradient(135deg,#14532d,#166534 55%,#15803d)'],['noite','Noite','rank Prata',d=>PRK(d)>=1,'linear-gradient(135deg,#0f172a,#1e1b4b 60%,#312e81)'],['gelo','Gelo','rank Ouro',d=>PRK(d)>=2,'linear-gradient(135deg,#0c4a6e,#0e7490 60%,#22d3ee)'],['fogo','Fogo','rank Platina',d=>PRK(d)>=3,'linear-gradient(135deg,#7f1d1d,#b91c1c 55%,#f97316)'],['ouro','Ouro','rank Diamante',d=>PRK(d)>=4,'linear-gradient(135deg,#78350f,#b45309 50%,#d97706)'],['galaxia','Galáxia','rank Grão-Mestre',d=>PRK(d)>=6,'radial-gradient(circle at 20% 20%,#7c3aed,#312e81 45%,#020617)'],['aurora','Aurora','rank Imortal',d=>PRK(d)>=8,'linear-gradient(135deg,#064e3b,#0f766e 35%,#7c3aed 70%,#db2777)']];
+const P_FR=[['','Padrão','cor do seu rank',d=>true],['passe','Passe','nível 20 do Passe da Temporada',d=>hasB(d,'ps20')],['ouro','Dourada','rank Ouro',d=>PRK(d)>=2],['gelo','Gelo','insígnia Sangue frio',d=>hasB(d,'pen1')],['fogo','Fogo','insígnia Semana completa',d=>hasB(d,'lg7')],['neon','Neon','insígnia Campeão do Torneio',d=>hasB(d,'tr1')],['diamante','Diamante','rank Diamante',d=>PRK(d)>=4],['real','Realeza','rank Lenda',d=>PRK(d)>=7],['cosmos','Cósmica','só o criador do jogo',d=>hasB(d,'adm')]];
+const P_TI=[['','Sem título','',d=>true],['passe','Craque da Temporada','nível 10 do Passe da Temporada',d=>hasB(d,'ps10')],['novato','Novato','todo mundo tem',d=>true],['fiel','Fiel da casa','insígnia Fiel da casa',d=>hasB(d,'lg14')],['frio','Sangue frio','insígnia Sangue frio',d=>hasB(d,'pen1')],['campeao','Campeão de torneios','vença um torneio',d=>(d.tourW||0)>=1],['colec','Colecionador','tenha 40 cartas',d=>(d.owned||[]).length>=40],['mestre','Mestre dos duelos','rank Mestre',d=>PRK(d)>=5],['infernal','Domador do Infernal','insígnia Campeão Infernal',d=>hasB(d,'trx')],['lenda','Lenda viva','rank Lenda',d=>PRK(d)>=7],['criador','Criador do Jogo','só o criador do jogo',d=>hasB(d,'adm')]];
+const P_BK=[['','Padrão','',d=>true,''],['passe','Passe','nível 25 do Passe da Temporada',d=>hasB(d,'ps25'),'linear-gradient(135deg,#4c1d95,#be185d 50%,#f59e0b)'],['campo','Gramado','livre',d=>true,'linear-gradient(135deg,#14532d,#166534 55%,#15803d)'],['noite','Noite','rank Prata',d=>PRK(d)>=1,'linear-gradient(135deg,#0f172a,#1e1b4b 60%,#312e81)'],['gelo','Gelo','rank Ouro',d=>PRK(d)>=2,'linear-gradient(135deg,#0c4a6e,#0e7490 60%,#22d3ee)'],['fogo','Fogo','rank Platina',d=>PRK(d)>=3,'linear-gradient(135deg,#7f1d1d,#b91c1c 55%,#f97316)'],['ouro','Ouro','rank Diamante',d=>PRK(d)>=4,'linear-gradient(135deg,#78350f,#b45309 50%,#d97706)'],['galaxia','Galáxia','rank Grão-Mestre',d=>PRK(d)>=6,'radial-gradient(circle at 20% 20%,#7c3aed,#312e81 45%,#020617)'],['aurora','Aurora','rank Imortal',d=>PRK(d)>=8,'linear-gradient(135deg,#064e3b,#0f766e 35%,#7c3aed 70%,#db2777)']];
 const pItem=(L,id)=>L.find(x=>x[0]===(id||''));
 const bkStyle=id=>{const x=pItem(P_BK,id);return x&&x[4]?'background:'+x[4]+';color:#f8fafc':''};
 function profCust(d){
@@ -3169,7 +3208,7 @@ function cleanBase(o){
   q.pc=Math.min(100,n(o.pc));q.gp=n(o.gp);q.gc=n(o.gc);q.bs=n(o.bs);q.fm=String(o.fm||'').replace(/[^VED]/g,'').slice(-5);q.cn=Math.min(n(o.cn),(typeof POOL!=='undefined'?POOL.length:9999)+200);q.bc=cl(o.bc,24);q.bo=Math.min(99,n(o.bo));q.qa=n(o.qa);q.qt=n(o.qt);q.qs=n(o.qs);q.pw=n(o.pw);q.pl=n(o.pl);q.fo=cl(o.fo,12);q.tp=n(o.tp);q.sp=n(o.sp);
   return q;
 }
-const PGATE=['pen1','lg7','lg14','tr1','trx','adm'],PSALT='cef-perfil-v1';
+const PGATE=['pen1','lg7','lg14','tr1','trx','adm','ps10','ps20','ps25'],PSALT='cef-perfil-v1';
 function sigOf(q){const t=JSON.stringify([q.n,q.rk,q.pt,q.mr,q.tw,q.cn,q.ub,q.fr,q.ti,q.bk,q.cd&&q.cd.n,q.cd&&q.cd.o,q.eq]);return hashStr(PSALT+t).toString(36)+hashStr(t+PSALT).toString(36)}
 function cleanProf(o){
   const q=cleanBase(o);if(!q)return q;
