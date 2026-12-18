@@ -251,6 +251,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-online',d:'18/12/2026',t:'🌍 Jogo online!',i:['Quem entra com o Google aparece no Ranking mundial (top 100).','Na aba Jogadores dá pra ver o perfil de todo mundo e tocar em ⚔️ Desafiar: a partida usa o time salvo da pessoa, sem precisar de código nem estar online.','É amistoso: não vale pontos nem baús. Quer sumir da lista? Use Ocultar meu perfil.']},
  {id:'n2026-12-17-nome',d:'17/12/2026',t:'⚽ Agora somos Craque de Cartas!',i:['O jogo ganhou nome próprio: Craque de Cartas.','Nada muda no seu save: cartas, moedas, ranking e insígnias continuam iguais.']},
  {id:'n2026-12-17-duplas3',d:'17/12/2026',t:'🤝 25 duplas novas',i:['Agora tem dupla lendária de todas as posições: laterais, zagueiros, goleiro com zagueiro, volantes, meias e pontas.','São 43 duplas no total, e cada uma mostra a posição das duas cartas.','Novas duplas de cartas iniciais: Corredores, Meio, Marcação e Pontas Iniciantes.','O bônus continua +1 por dupla, até +3.']},
  {id:'n2026-12-17-dific',d:'17/12/2026',t:'⚖️ IA mais justa',i:['A diferença de overall agora pesa mais nos jogos contra a IA (duelo, torneio e liga).','Time fraco quase não ganha de time forte, e time forte ganha com mais frequência.','Duelo com amigo não mudou.']},
@@ -339,6 +340,7 @@ const paint=(u,msg)=>{
   box.append(t,b);bar.append(box);
 };
 auth.onAuthStateChanged(u=>paint(u));
+ready.then(u=>{if(u)window.__cdc={fs,uid:u.uid,ts:()=>firebase.firestore.FieldValue.serverTimestamp()}});
 }catch(e){}
 })();
 </script>
@@ -363,7 +365,7 @@ function slimJson(json){const o=JSON.parse(json);if(o.profile)o.profile.photo=''
 function persist(){
   const ts=Date.now();
   if(dbDoc)state.cloudTs=ts;
-  const json=JSON.stringify(state);try{pubProfile()}catch(e){}
+  const json=JSON.stringify(state);try{pubProfile()}catch(e){}try{onPub()}catch(e){}
   try{localStorage.setItem(KEY,json)}catch(e){}
   if(dbDoc){
     const ref=dbDoc;
@@ -2706,6 +2708,8 @@ function viewTime(){
   v.push(dc);
   v.push(tourCard());
   v.push(leagueCard());
+  if(onOK())v.push(h('div',{class:'card'},h('h2',null,'⚔️ Duelo com amigo'),h('div',{class:'mut',style:'margin-bottom:8px'},'Agora é online: escolha qualquer jogador e desafie, sem copiar código.'),h('button',{class:'btn',type:'button',onclick:()=>{tab='jogadores';render();scrollTo(0,0)}},'Ver jogadores')));
+  else{
   {
     const lc=h('div',{class:'card'},h('h2',null,'Duelo ao vivo'));
     if(!liveG){
@@ -2753,6 +2757,7 @@ function viewTime(){
       R.ev.forEach(e=>box.append(h('div',{class:'ev'},e.m+"' ⚽ "+e.who+' ('+(e.mine?R.mine:R.opp)+')')));
     }
     v.push(box);
+  }
   }
   {
     const L=(state.friend&&state.friend.l)||[];
@@ -3122,6 +3127,7 @@ const RANK_CATS=[
  ['tp','⏱️ Tempo jogado','Tempo com o jogo aberto',q=>q.tp,v=>fmtTp(v)]];
 let rankCat='pt';
 function viewRanking(){
+  if(onOK())return viewRankingOn();
   const cat=RANK_CATS.find(c=>c[0]===rankCat)||RANK_CATS[0];
   const me=cleanProf(miniProfile());me.me=true;me.src='você';
   const rows=new Map();
@@ -3149,10 +3155,58 @@ function viewRanking(){
   if(pos>=0&&list.length>1)out.push(h('div',{class:'mut',style:'text-align:center'},'Você está em '+(pos+1)+'º de '+list.length+' nessa categoria.'));
   return out;
 }
+function viewRankingOn(){
+  onLoad();
+  const cat=RANK_CATS.find(c=>c[0]===rankCat)||RANK_CATS[0],my=window.__cdc.uid;
+  const me=cleanProf(miniProfile());me.me=true;me.uid=my;
+  const rows=onL.filter(q=>q.uid!==my);rows.push(me);
+  const list=rows.map(q=>({q,v:cat[3](q)})).filter(r=>r.v>=0).sort((a,b)=>b.v-a.v||a.q.n.localeCompare(b.q.n));
+  const sel=h('select',{'aria-label':'Categoria do ranking',onchange:e=>{rankCat=e.target.value;render()}},...RANK_CATS.map(c=>h('option',{value:c[0],selected:c[0]===rankCat},c[1])));
+  const out=[h('div',{class:'card'},h('h2',null,'🌍 Ranking mundial'),
+    h('div',{class:'fld'},h('label',null,'Categoria'),sel),
+    h('div',{class:'mut'},cat[2]+'. Entram os 100 jogadores com mais pontos que entraram com o Google.'),
+    h('button',{class:'btn ghost small',type:'button',style:'margin-top:8px',disabled:onBusy,onclick:()=>onLoad(true)},onBusy?'Carregando…':'↻ Atualizar'))];
+  if(onErr)out.push(h('div',{class:'card',style:'font-weight:700'},onErr));
+  const medal=['🥇','🥈','🥉'],card=h('div',{class:'card'});
+  if(!list.length)card.append(h('div',{class:'mut'},onBusy?'Carregando…':'Ninguém com dados nessa categoria ainda.'));
+  list.forEach((r,i)=>{const q=r.q;
+    card.append(h('div',{class:'kv',style:'align-items:center;'+(q.me?'font-weight:800;':'')},
+      h('span',{style:'overflow-wrap:anywhere'},(medal[i]||(i+1)+'º')+' '+q.n,h('span',{class:'mut',style:'font-weight:400;margin-left:6px;font-size:12px'},q.rk+(q.me?' · você':''))),
+      h('span',{style:'font-weight:800;white-space:nowrap'},cat[4](r.v))))});
+  out.push(card);
+  if(state.profile.hideOnline)out.push(h('div',{class:'card mut'},'Seu perfil está oculto: só você se vê nessa lista. Mostre de novo na aba Jogadores.'));
+  const pos=list.findIndex(r=>r.q.me);
+  if(pos>=0&&list.length>1)out.push(h('div',{class:'mut',style:'text-align:center'},'Você está em '+(pos+1)+'º de '+list.length+' nessa categoria.'));
+  return out;
+}
+function viewJogadoresOn(){
+  onLoad();
+  const my=window.__cdc.uid,hid=!!state.profile.hideOnline,out=[];
+  out.push(h('div',{class:'card'},h('h2',null,'🌍 Jogadores'),
+    h('div',{class:'mut'},'Toque em ⚔️ Desafiar: a partida usa o time salvo da pessoa, então ela não precisa estar online. É amistoso: não vale pontos nem baús.'),
+    h('div',{class:'mut',style:'margin-top:6px'},hid?'Seu perfil está oculto: ninguém te vê nem te desafia.':'Seu perfil e seu time estão visíveis para os outros jogadores.'),
+    h('div',{class:'row',style:'margin-top:8px;gap:8px'},
+      h('button',{class:'btn ghost small',type:'button',onclick:()=>{state.profile.hideOnline=!hid;change();onPub(true)}},hid?'Mostrar meu perfil':'Ocultar meu perfil'),
+      h('button',{class:'btn ghost small',type:'button',disabled:onBusy,onclick:()=>onLoad(true)},onBusy?'Carregando…':'↻ Atualizar'))));
+  if(fErr)out.push(h('div',{class:'card',style:'font-weight:700;color:var(--bad,#b3261e)'},fErr));
+  if(onErr)out.push(h('div',{class:'card',style:'font-weight:700'},onErr));
+  const qi=h('input',{placeholder:'Buscar jogador pelo nome','aria-label':'Buscar jogador',value:onQ});
+  qi.addEventListener('input',e=>{onQ=e.target.value;const t=onQ.trim().toLowerCase();document.querySelectorAll('[data-pn]').forEach(el=>{el.style.display=!t||el.dataset.pn.includes(t)?'':'none'})});
+  out.push(h('div',{class:'fld'},qi));
+  const L=onL.filter(q=>q.uid!==my).sort((a,b)=>b.up-a.up);
+  if(!L.length&&!onBusy)out.push(h('div',{class:'card mut'},'Ainda não tem outros jogadores. Chama os amigos pra entrar com o Google em craquedecartas.github.io!'));
+  const t=onQ.trim().toLowerCase();
+  L.forEach(q=>{const c=profCard(q,q.up?'visto há '+agoTxt(q.up):'');
+    c.dataset.pn=q.n.toLowerCase();if(t&&!c.dataset.pn.includes(t))c.style.display='none';
+    c.append(h('button',{class:'btn',type:'button',style:'margin-top:10px',disabled:!q.code,onclick:()=>challenge(q)},q.code?'⚔️ Desafiar':'Time incompleto'));
+    out.push(c)});
+  return out;
+}
 function agoTxt(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));if(m<60)return m+' min';const hh=Math.round(m/60);if(hh<48)return hh+' h';return Math.round(hh/24)+' d'}
 // tempo jogado: soma os segundos com a página visível
 setInterval(()=>{try{if(document.visibilityState==='visible'){state.tp=(state.tp||0)+15;if(state.tp%60===0)save()}}catch(e){}},15000);
 function viewJogadores(){
+  if(onOK())return viewJogadoresOn();
   const out=[];
   const on=!!state.profile.share;
   const online=peersL.filter(x=>x&&!x.isMe&&x.kind==='viewer'&&x.presence&&x.presence.prof).map(x=>cleanProf(x.presence.prof)).filter(Boolean);
@@ -3177,6 +3231,32 @@ function viewJogadores(){
   const fp=state.fp||[];
   if(fp.length){out.push(h('h2',{style:'margin:16px 4px 8px'},'Perfis salvos'));fp.forEach((q,i)=>out.push(profCard(q,'salvo',()=>{fp.splice(i,1);change()})))}
   return out;
+}
+/* ---------- ONLINE (Firebase): perfis públicos, ranking mundial e desafios ---------- */
+let onL=[],onAt=0,onBusy=false,onErr='',onPubAt=0,onPubT=null,onQ='';
+const onOK=()=>!!(window.__cdc&&window.__cdc.uid);
+function onPub(force){
+  if(!onOK())return;
+  const run=()=>{onPubAt=Date.now();const C=window.__cdc,ref=C.fs.collection('profiles').doc(C.uid);
+    if(state.profile.hideOnline){ref.delete().catch(()=>{});return}
+    const mp=miniProfile();
+    makeThumb(v=>makeCrestThumb(cr=>{const o=Object.assign({},mp);if(v&&v.length<2600)o.ph=v;if(cr)o.cr=cr;
+      let code='';try{code=myCode()}catch(e){}
+      ref.set({p:JSON.stringify(o),code,pt:mp.pt||0,up:C.ts()}).catch(()=>{})}));};
+  clearTimeout(onPubT);const w=Date.now()-onPubAt;
+  if(force||w>60000)run();else onPubT=setTimeout(run,60000-w);
+}
+function onLoad(force){
+  if(!onOK()||onBusy||(!force&&Date.now()-onAt<60000))return;
+  onBusy=true;onErr='';
+  window.__cdc.fs.collection('profiles').orderBy('pt','desc').limit(100).get().then(sn=>{
+    const L=[];sn.forEach(dc=>{try{const x=dc.data(),q=cleanProf(JSON.parse(x.p||'{}'));if(!q)return;q.uid=dc.id;q.code=typeof x.code==='string'?x.code.slice(0,5000):'';q.up=x.up&&x.up.toMillis?x.up.toMillis():0;L.push(q)}catch(e){}});
+    onL=L;onAt=Date.now();
+  }).catch(e=>{onErr='Não consegui carregar os jogadores agora.'+(e&&e.code==='permission-denied'?' (falta publicar as regras novas no Firebase)':'')}).finally(()=>{onBusy=false;if(tab==='jogadores'||tab==='ranking')render()});
+}
+function challenge(q){
+  if(!q.code){fErr=q.n+' ainda não montou um time completo.';render();return}
+  runFriend(q.code);
 }
 (async()=>{try{
   if(!window.claude||!window.claude.use)return;
