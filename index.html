@@ -254,6 +254,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-amizade',d:'18/12/2026',t:'🤝 Pedidos de amizade',i:['Quando você toca em ➕ Amigo, a pessoa recebe um pedido na aba Jogadores e pode aceitar.','Enquanto ela não aceita, aparece "aguardando" na sua lista de amigos.']},
  {id:'n2026-12-18-denuncia',d:'18/12/2026',t:'🚩 Denunciar perfil',i:['Viu um nome ofensivo, foto imprópria ou trapaça? Toque em 🚩 no perfil da pessoa, na aba Jogadores.','O criador do jogo analisa e pode tirar a pessoa do ranking.']},
  {id:'n2026-12-18-seg',d:'18/12/2026',t:'🛡️ Ranking mais seguro',i:['O servidor agora confere os pontos do ranking: ninguém consegue subir mais rápido do que daria jogando de verdade.','Dados estranhos de perfil (overall, cartas, insígnias impossíveis) são ignorados.']},
  {id:'n2026-12-18-kits',d:'18/12/2026',t:'👕 Mais uniformes',i:['Em Meu clube (aba Time) agora tem 9 modelos de camisa: listras, faixas, faixa no peito, diagonal, meio a meio, xadrez, ombros e risca fina.','Também tem 16 combinações de cores prontas, número na camisa e o botão ⇄ Inverter as cores.']},
@@ -3299,10 +3300,12 @@ function viewJogadoresOn(){
   qi.addEventListener('input',e=>{onQ=e.target.value;const t=onQ.trim().toLowerCase();document.querySelectorAll('[data-pn]').forEach(el=>{el.style.display=!t||el.dataset.pn.includes(t)?'':'none'})});
   out.push(h('div',{class:'fld'},qi));
   if(inbL.length)out.push(h('div',{class:'card',style:'font-weight:700'},'📬 Você tem '+inbL.length+' oferta(s) de troca. ',h('button',{class:'btn small',type:'button',onclick:()=>{tab='cartas';render();setTimeout(()=>{const e=[...document.querySelectorAll('h2')].find(x=>x.textContent==='Troca de cartas');if(e)e.scrollIntoView()},50)}},'Ver trocas')));
+  frReq.forEach(m=>out.push(h('div',{class:'card',style:'border:2px solid var(--ac)'},h('b',null,'👋 '+m.fn+' te adicionou como amigo'),
+    h('div',{class:'row',style:'margin-top:8px;gap:8px'},h('button',{class:'btn small',type:'button',onclick:()=>frAccept(m)},'Aceitar'),h('button',{class:'btn ghost small',type:'button',onclick:()=>{inbDel(m.id);frReq=frReq.filter(x=>x!==m);render()}},'Ignorar')))));
   const FL=frList();
   if(FL.length){const fc=h('div',{class:'card'},h('h2',null,'👥 Meus amigos'));
     FL.forEach(f=>{const q=onL.find(x=>x.uid===f.uid)||frCache[f.uid];
-      fc.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,(q?q.n:f.n)+(q?' · '+q.rk+' · OVR '+q.ov:'')),
+      fc.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,(q?q.n:f.n)+(q?' · '+q.rk+' · OVR '+q.ov:'')+(f.ok?'':' · aguardando')),
         h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',disabled:!(q&&q.code),onclick:()=>challenge(q)},'⚔️'),h('button',{class:'btn ghost small',type:'button','aria-label':'Remover amigo',onclick:()=>frToggle(f)},'✕'))))});
     frFetch();out.push(fc)}
   if(frMsg)out.push(h('div',{class:'card',style:'font-weight:700'},frMsg));
@@ -3376,7 +3379,9 @@ function onLoad(force){
 let inbL=[],inbOn=false,frMsg='';
 const frList=()=>(state.friends=Array.isArray(state.friends)?state.friends:[]);
 const isFriend=uid=>frList().some(f=>f.uid===uid);
-function frToggle(q){const L=frList(),i=L.findIndex(f=>f.uid===q.uid);if(i>=0)L.splice(i,1);else{if(L.length>=50){frMsg='Limite de 50 amigos.';return render()}L.push({uid:q.uid,n:q.n})}change()}
+function frToggle(q){{const m=frReq.find(x=>x.from===q.uid);if(m&&!isFriend(q.uid)){frReq=frReq.filter(x=>x!==m);return frAccept(m)}}const L=frList(),i=L.findIndex(f=>f.uid===q.uid);if(i>=0)L.splice(i,1);else{if(L.length>=50){frMsg='Limite de 50 amigos.';return render()}L.push({uid:q.uid,n:q.n});if(onOK())inbSend(q.uid,'freq','').then(()=>{frMsg='Pedido de amizade enviado para '+q.n+'!';render()}).catch(()=>{})}change()}
+let frReq=[];
+function frAccept(m){const L=frList();let f=L.find(x=>x.uid===m.from);if(!f){f={uid:m.from,n:m.fn};L.push(f)}f.ok=1;inbSend(m.from,'facc','').catch(()=>{});inbDel(m.id);frMsg='Agora você e '+m.fn+' são amigos!';change()}
 function inbSend(to,k,code){const C=window.__cdc;return C.fs.collection('inbox').doc(to).collection('msgs').add({from:C.uid,fn:cl(state.profile.name,30)||'Jogador',k,code:String(code).slice(0,3000),at:C.ts()})}
 function inbDel(id){try{window.__cdc.fs.collection('inbox').doc(window.__cdc.uid).collection('msgs').doc(id).delete().catch(()=>{})}catch(e){}}
 function inbStart(){
@@ -3385,6 +3390,10 @@ function inbStart(){
     const L=[];sn.forEach(dc=>{const x=dc.data()||{};L.push({id:dc.id,from:String(x.from||''),fn:cl(x.fn,30)||'Amigo',k:x.k,code:String(x.code||'')})});
     // confirmações chegam e concluem a troca sozinhas
     L.filter(m=>m.k==='conf').forEach(m=>{try{tradeRead(m.code)}catch(e){}inbDel(m.id)});
+    let ch=false;
+    L.filter(m=>m.k==='facc').forEach(m=>{const f=frList().find(x=>x.uid===m.from);if(f&&!f.ok){f.ok=1;ch=true;frMsg='🤝 '+m.fn+' aceitou sua amizade!'}inbDel(m.id)});
+    frReq=L.filter(m=>m.k==='freq').filter(m=>{const f=frList().find(x=>x.uid===m.from);if(f){if(!f.ok){f.ok=1;ch=true}inbSend(m.from,'facc','').catch(()=>{});inbDel(m.id);return false}return true});
+    if(ch)save();
     inbL=L.filter(m=>m.k==='offer');render();
   },()=>{inbOn=false});
 }
