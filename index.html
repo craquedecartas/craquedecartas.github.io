@@ -254,6 +254,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-denuncia',d:'18/12/2026',t:'🚩 Denunciar perfil',i:['Viu um nome ofensivo, foto imprópria ou trapaça? Toque em 🚩 no perfil da pessoa, na aba Jogadores.','O criador do jogo analisa e pode tirar a pessoa do ranking.']},
  {id:'n2026-12-18-seg',d:'18/12/2026',t:'🛡️ Ranking mais seguro',i:['O servidor agora confere os pontos do ranking: ninguém consegue subir mais rápido do que daria jogando de verdade.','Dados estranhos de perfil (overall, cartas, insígnias impossíveis) são ignorados.']},
  {id:'n2026-12-18-kits',d:'18/12/2026',t:'👕 Mais uniformes',i:['Em Meu clube (aba Time) agora tem 9 modelos de camisa: listras, faixas, faixa no peito, diagonal, meio a meio, xadrez, ombros e risca fina.','Também tem 16 combinações de cores prontas, número na camisa e o botão ⇄ Inverter as cores.']},
  {id:'n2026-12-18-convite',d:'18/12/2026',t:'📣 Convide os amigos',i:['Na aba Jogadores tem o botão Convidar amigos, que manda o link do jogo pelo zap ou por onde você quiser.','E no rodapé agora tem a página de Privacidade, explicando quais dados o jogo guarda.']},
@@ -311,6 +312,7 @@ btn.addEventListener('click',open);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <style>
 #cloudBar{max-width:760px;margin:8px auto 0;padding:0 14px}
 #cloudBar .cb{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--mut)}
@@ -325,6 +327,9 @@ const OWNER_UID='XV4M3inTSPSjjpZp9wneIw5V3HM2'; /* conta do criador do jogo */
 if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
 firebase.initializeApp(FB_CONFIG);
+/* App Check (reCAPTCHA v3): cole a chave do site aqui para ligar */
+const RECAPTCHA_KEY='';
+if(RECAPTCHA_KEY&&firebase.appCheck){try{firebase.appCheck().activate(RECAPTCHA_KEY,true)}catch(e){}}
 const auth=firebase.auth(),fs=firebase.firestore();
 const ready=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u)})});
 window.claude={use:async k=>{
@@ -347,7 +352,7 @@ const paint=(u,msg)=>{
   box.append(t,b);bar.append(box);
 };
 auth.onAuthStateChanged(u=>paint(u));
-ready.then(u=>{if(u)window.__cdc={fs,uid:u.uid,ts:()=>firebase.firestore.FieldValue.serverTimestamp()}});
+ready.then(u=>{if(u)window.__cdc={fs,uid:u.uid,owner:u.uid===OWNER_UID,ts:()=>firebase.firestore.FieldValue.serverTimestamp()}});
 }catch(e){}
 })();
 </script>
@@ -3238,7 +3243,7 @@ function viewRankingOn(){
   onLoad();
   const cat=RANK_CATS.find(c=>c[0]===rankCat)||RANK_CATS[0],my=window.__cdc.uid;
   const me=cleanProf(miniProfile());me.me=true;me.uid=my;
-  const rows=onL.filter(q=>q.uid!==my);rows.push(me);
+  const rows=onL.filter(q=>q.uid!==my&&!banS.has(q.uid));rows.push(me);
   const list=rows.map(q=>({q,v:cat[3](q)})).filter(r=>r.v>=0).sort((a,b)=>b.v-a.v||a.q.n.localeCompare(b.q.n));
   const sel=h('select',{'aria-label':'Categoria do ranking',onchange:e=>{rankCat=e.target.value;render()}},...RANK_CATS.map(c=>h('option',{value:c[0],selected:c[0]===rankCat},c[1])));
   const out=[h('div',{class:'card'},h('h2',null,'🌍 Ranking mundial'),
@@ -3286,12 +3291,16 @@ function viewJogadoresOn(){
         h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',disabled:!(q&&q.code),onclick:()=>challenge(q)},'⚔️'),h('button',{class:'btn ghost small',type:'button','aria-label':'Remover amigo',onclick:()=>frToggle(f)},'✕'))))});
     frFetch();out.push(fc)}
   if(frMsg)out.push(h('div',{class:'card',style:'font-weight:700'},frMsg));
-  const L=onL.filter(q=>q.uid!==my).sort((a,b)=>b.up-a.up);
+  {const op=ownerPanel();if(op)out.push(op)}
+  if(repMsg)out.push(h('div',{class:'card',style:'font-weight:700'},repMsg));
+  const L=onL.filter(q=>q.uid!==my&&(!banS.has(q.uid)||window.__cdc.owner)).sort((a,b)=>b.up-a.up);
   if(!L.length&&!onBusy)out.push(h('div',{class:'card mut'},'Ainda não tem outros jogadores. Chama os amigos pra entrar com o Google em craquedecartas.github.io!'));
   const t=onQ.trim().toLowerCase();
   L.forEach(q=>{const c=profCard(q,q.up?'visto há '+agoTxt(q.up):'');
     c.dataset.pn=q.n.toLowerCase();if(t&&!c.dataset.pn.includes(t))c.style.display='none';
-    c.append(h('div',{class:'row',style:'margin-top:10px;gap:8px'},h('button',{class:'btn',type:'button',disabled:!q.code,onclick:()=>challenge(q)},q.code?'⚔️ Desafiar':'Time incompleto'),h('button',{class:'btn ghost',type:'button',onclick:()=>frToggle(q)},isFriend(q.uid)?'✓ Amigo':'➕ Amigo')));
+    c.append(h('div',{class:'row',style:'margin-top:10px;gap:8px'},h('button',{class:'btn',type:'button',disabled:!q.code,onclick:()=>challenge(q)},q.code?'⚔️ Desafiar':'Time incompleto'),h('button',{class:'btn ghost',type:'button',onclick:()=>frToggle(q)},isFriend(q.uid)?'✓ Amigo':'➕ Amigo'),
+      h('button',{class:'btn ghost small',type:'button','aria-label':'Denunciar '+q.n,title:'Denunciar',onclick:()=>reportDo(q)},'🚩'),
+      (window.__cdc.owner&&banS.has(q.uid))?h('span',{class:'mut'},'(banido)'):null));
     out.push(c)});
   return out;
 }
@@ -3344,7 +3353,7 @@ function onLoad(force){
   onBusy=true;onErr='';
   window.__cdc.fs.collection('profiles').orderBy('pt','desc').limit(100).get().then(sn=>{
     const L=[];sn.forEach(dc=>{try{const x=dc.data();if(!x.p)return;const q=cleanProf(JSON.parse(x.p));if(!q)return;q.pt=Math.max(0,Math.floor(+x.pt)||0);q.uid=dc.id;q.code=typeof x.code==='string'?x.code.slice(0,5000):'';q.up=x.up&&x.up.toMillis?x.up.toMillis():0;L.push(q)}catch(e){}});
-    onL=L;onAt=Date.now();
+    onL=L;onAt=Date.now();banLoad();
   }).catch(e=>{onErr='Não consegui carregar os jogadores agora.'+(e&&e.code==='permission-denied'?' (falta publicar as regras novas no Firebase)':'')}).finally(()=>{onBusy=false;if(tab==='jogadores'||tab==='ranking')render()});
 }
 /* ---------- AMIGOS + CAIXA DE ENTRADA (trocas online) ---------- */
@@ -3377,6 +3386,30 @@ function inbBox(box){
   inbL.forEach(m=>box.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,'Oferta de '+m.fn),
     h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',onclick:()=>{tradeRead(m.code);if(tradePrev){tradePrev.uid=m.from;tradePrev.mid=m.id;tradePrev.from=m.fn;render();const e=document.getElementById('tradePrev');if(e)e.scrollIntoView({block:'center'})}else inbDel(m.id)}},'Ver'),
       h('button',{class:'btn ghost small',type:'button',onclick:()=>inbDel(m.id)},'Recusar')))));
+}
+/* ---------- DENÚNCIAS E BANIDOS ---------- */
+let banS=new Set(),banAt=0,repL=[],repMsg='';
+function banLoad(){
+  if(!onOK()||Date.now()-banAt<120000)return;banAt=Date.now();
+  window.__cdc.fs.collection('banned').get().then(sn=>{const S=new Set();sn.forEach(dc=>S.add(dc.id));banS=S;if(tab==='jogadores'||tab==='ranking')render()}).catch(()=>{});
+  if(window.__cdc.owner)window.__cdc.fs.collection('reports').orderBy('at','desc').limit(50).get().then(sn=>{const L=[];sn.forEach(dc=>{const x=dc.data()||{};L.push({id:dc.id,t:String(x.target||''),tn:cl(x.tn,30),why:cl(x.why,100),fn:cl(x.fn,30)})});repL=L;if(tab==='jogadores')render()}).catch(()=>{});
+}
+function reportDo(q){
+  const why=(prompt('Denunciar '+q.n+'. Qual o problema? (nome ofensivo, foto imprópria, trapaça…)')||'').trim();
+  if(!why)return;
+  window.__cdc.fs.collection('reports').add({from:window.__cdc.uid,fn:cl(state.profile.name,30)||'Jogador',target:q.uid,tn:cl(q.n,30),why:why.slice(0,100),at:window.__cdc.ts()})
+    .then(()=>{repMsg='Denúncia enviada. Obrigado!';render()}).catch(()=>{repMsg='Não consegui enviar a denúncia agora.';render()});
+}
+function banSet(uid,on){const r=window.__cdc.fs.collection('banned').doc(uid);(on?r.set({at:window.__cdc.ts()}):r.delete()).then(()=>{banAt=0;banLoad()}).catch(()=>{repMsg='Não consegui (confira as regras do Firebase).';render()})}
+function repDel(id){window.__cdc.fs.collection('reports').doc(id).delete().then(()=>{repL=repL.filter(r=>r.id!==id);render()}).catch(()=>{})}
+function ownerPanel(){
+  if(!window.__cdc.owner)return null;
+  const c=h('div',{class:'card'},h('h2',null,'🛠️ Painel do criador'),h('div',{class:'mut'},'Só você vê isto. Banir esconde a pessoa do ranking e da lista de jogadores para todo mundo.'));
+  if(!repL.length)c.append(h('div',{class:'mut',style:'margin-top:6px'},'Nenhuma denúncia.'));
+  repL.forEach(r=>c.append(h('div',{class:'kv',style:'align-items:center'},h('span',{style:'overflow-wrap:anywhere'},h('b',null,r.tn||'?'),' · '+r.why+' (por '+r.fn+')'),
+    h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',onclick:()=>{banSet(r.t,!banS.has(r.t))}},banS.has(r.t)?'Desbanir':'Banir'),h('button',{class:'btn ghost small',type:'button',onclick:()=>repDel(r.id)},'Apagar')))));
+  if(banS.size)c.append(h('div',{class:'mut',style:'margin-top:8px'},'Banidos: '+banS.size));
+  return c;
 }
 function challenge(q){
   if(!q.code){fErr=q.n+' ainda não montou um time completo.';render();return}
