@@ -344,11 +344,12 @@ const paint=(u,msg)=>{
   const t=document.createElement('span');const b=document.createElement('button');b.type='button';
   if(u){t.textContent='☁️ Salvando na nuvem como '+(u.displayName||u.email||'você');b.className='g';b.textContent='Sair';
     b.onclick=()=>auth.signOut().then(()=>location.reload())}
-  else{t.textContent=msg||'☁️ Entre com o Google para salvar seu progresso e jogar em qualquer aparelho.';b.textContent='Entrar com Google';
+  else{const inApp=/FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|GSA\/|; wv\)/i.test(navigator.userAgent||'');
+    t.textContent=msg||(inApp?'⚠️ Você abriu o jogo dentro de outro app (Instagram, TikTok…). O Google bloqueia login aí: toque em ⋯ e escolha "Abrir no navegador" (Safari ou Chrome).':'☁️ Entre com o Google para salvar seu progresso e jogar em qualquer aparelho.');b.textContent='Entrar com Google';
     b.onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();
       auth.signInWithPopup(p).then(()=>location.reload()).catch(e=>{
         if(e&&/popup|environment/.test(e.code||''))auth.signInWithRedirect(p);
-        else if(!(e&&e.code==='auth/cancelled-popup-request'))paint(null,'Não deu pra entrar agora. Tente de novo.')})}}
+        else if(!(e&&e.code==='auth/cancelled-popup-request'))paint(null,'Não deu pra entrar agora ('+((e&&e.code)||'erro')+'). Tente de novo ou abra o site direto no Safari/Chrome.')})}}
   box.append(t,b);bar.append(box);
 };
 auth.onAuthStateChanged(u=>paint(u));
