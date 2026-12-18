@@ -255,6 +255,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+{id:'n2026-12-18-beta',d:'18/12',t:'🧪 Presente dos testadores',i:['Quem jogou a fase beta ganhou a insígnia Testador Beta.','E também uma carta exclusiva: Pioneiro Beta (MEI, 87 de geral), que nunca vai sair em baú.']},
  {id:'n2026-12-18-passe',d:'18/12/2026',t:'🎟️ Passe da Temporada',i:['Novo no Início: 30 níveis por temporada, com prêmio em cada um (moedas, baús e coisas exclusivas).','Você ganha XP vencendo duelos, fazendo missões, quiz, abrindo baús, jogando liga, torneio e com amigos.','Nível 10: título Craque da Temporada. Nível 20: moldura animada. Nível 25: fundo exclusivo. Nível 30: carta especial da temporada (OVR 88).']},
  {id:'n2026-12-18-aovivo',d:'18/12/2026',t:'🎮 Partida ao vivo com amigo',i:['Na aba Jogadores, em Meus amigos, toque em 🎮 pra chamar um amigo pra jogar ao vivo.','Os dois assistem ao mesmo jogo ao mesmo tempo. No intervalo cada um escolhe a tática (Atacar, Equilibrar ou Segurar), e isso muda o 2º tempo.','O ⚔️ continua sendo o desafio rápido contra o time salvo.']},
  {id:'n2026-12-18-amizade',d:'18/12/2026',t:'🤝 Pedidos de amizade',i:['Quando você toca em ➕ Amigo, a pessoa recebe um pedido na aba Jogadores e pode aceitar.','Enquanto ela não aceita, aparece "aguardando" na sua lista de amigos.']},
@@ -3637,6 +3638,11 @@ async function upgrade0(){
 (async()=>{try{
   const u=window.claude&&await window.claude.use('user');
   if(!u)return;
+  try{const BETA=['XV4M3inTSPSjjpZp9wneIw5V3HM2','NjroyixqAXeztbRInMZNtKn2cLx1'],uid=await u.id();
+    if(BETA.includes(uid)){for(let i=0;i<60&&!upPromise;i++)await new Promise(r=>setTimeout(r,250));if(upPromise)await upPromise;
+      const d=deck();award('beta');const id='spBETA';
+      if(!d.players.find(x=>x.id===id))d.players.push({id,name:'Pioneiro Beta',pos:'MEI',ovr:87,liga:'BR'});
+      if(!d.owned.includes(id))d.owned.push(id);save()}}catch(e){}
   if(await u.isOwner()===true){isOwner=true;try{for(let i=0;i<60&&!upPromise;i++)await new Promise(r=>setTimeout(r,250));if(upPromise)await upPromise;deck();award('beta');award('adm')}catch(e){}if(tab==='cartas')render();return}
   // convidado: remove cartas criadas por ele e desfaz edições nas cartas do jogo
   const d=deck(),cust=d.players.filter(p=>/^c/.test(p.id)).map(p=>p.id);
