@@ -237,6 +237,7 @@ footer{position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:12px;c
 <nav><div id="tabs" role="tablist"></div></nav>
 <main id="view"></main>
 <footer id="status"></footer>
+<div style="text-align:center;font-size:12px;margin:4px 0 18px"><a href="privacidade.html" style="color:var(--mut)">Privacidade</a></div>
 <style>
 header h1,header .sub{padding-right:150px}
 #newsBtn{position:absolute;top:18px;right:120px;font:inherit;font-size:17px;line-height:1;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;width:36px;height:33px;cursor:pointer;display:grid;place-items:center}
@@ -251,6 +252,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-amigos',d:'18/12/2026',t:'👥 Amigos e trocas online',i:['Na aba Jogadores, toque em ➕ Amigo pra adicionar alguém. Seus amigos ficam numa lista no topo, com desafio rápido.','Nas trocas de cartas, a oferta pode ir direto pro amigo (📨 Enviar pro amigo), sem copiar código.','Quem recebe vê em 📬 Ofertas recebidas, aceita, e a troca conclui sozinha dos dois lados.']},
  {id:'n2026-12-18-online',d:'18/12/2026',t:'🌍 Jogo online!',i:['Quem entra com o Google aparece no Ranking mundial (top 100).','Na aba Jogadores dá pra ver o perfil de todo mundo e tocar em ⚔️ Desafiar: a partida usa o time salvo da pessoa, sem precisar de código nem estar online.','É amistoso: não vale pontos nem baús. Quer sumir da lista? Use Ocultar meu perfil.']},
  {id:'n2026-12-17-nome',d:'17/12/2026',t:'⚽ Agora somos Craque de Cartas!',i:['O jogo ganhou nome próprio: Craque de Cartas.','Nada muda no seu save: cartas, moedas, ranking e insígnias continuam iguais.']},
  {id:'n2026-12-17-duplas3',d:'17/12/2026',t:'🤝 25 duplas novas',i:['Agora tem dupla lendária de todas as posições: laterais, zagueiros, goleiro com zagueiro, volantes, meias e pontas.','São 43 duplas no total, e cada uma mostra a posição das duas cartas.','Novas duplas de cartas iniciais: Corredores, Meio, Marcação e Pontas Iniciantes.','O bônus continua +1 por dupla, até +3.']},
@@ -842,6 +844,8 @@ function tradeAccept(){
   d.tradeUsed=(d.tradeUsed||[]).concat([o.n]).slice(-60);tradeBump(d);
   tradeCode='CET2:'+b64e({n:o.n,g:o.g,w:o.w,by:teamName(d),s:tsign(o.n,o.g,o.w)});
   tradeMsg='Você recebeu '+g.name+' e deu '+w.name+'. Agora mande o código de confirmação abaixo pro seu amigo, senão a troca dele não conclui.';
+  if(P.uid&&onOK()){inbSend(P.uid,'conf',tradeCode).then(()=>{tradeMsg='Troca feita! Você recebeu '+g.name+' e deu '+w.name+'. A confirmação já foi pro seu amigo.';tradeCode='';render()}).catch(()=>{})}
+  if(P.mid)inbDel(P.mid);
   tradePrev=null;change();
 }
 function tradeCancel(n){const d=deck();d.tradeOut=(d.tradeOut||[]).filter(x=>x.n!==n);tradeMsg='Oferta cancelada.';change()}
@@ -869,15 +873,17 @@ function tradeCard(){
     const ta=h('textarea',{rows:3,readonly:'readonly','aria-label':'Código da oferta'});ta.value=tradeCodeOf(o);
     box.append(h('div',{style:'margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:10px'},
       h('div',null,'Você dá ',h('b',null,g.name+' ('+pb(g)+')'),' e quer ',h('b',null,w.name+' ('+pb(w)+')')),ta,
+      onOK()?friendSendRow(o,ta):null,
       h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'btn small',type:'button',onclick:()=>copyTxt(ta)},'Copiar oferta'),h('button',{class:'btn ghost small',type:'button',onclick:()=>tradeCancel(o.n)},'Cancelar'))));
   });
+  if(onOK())inbBox(box);
   // colar código
   const ti=h('textarea',{rows:3,placeholder:'Cole aqui a oferta (CET1:) do amigo, ou a confirmação (CET2:) dele','aria-label':'Código de troca',oninput:e=>{tradeIn=e.target.value}});ti.value=tradeIn;
   box.append(h('b',{style:'display:block;margin-top:14px'},'2. Colar um código'),ti,
     h('button',{class:'btn',type:'button',style:'margin-top:8px',onclick:()=>{const v=tradeIn;tradeIn='';tradeRead(v)}},'Ler código'));
   if(tradePrev){
     const P=tradePrev;
-    box.append(h('div',{style:'margin-top:10px;padding:10px;border:2px solid var(--ac,#3b82f6);border-radius:10px'},
+    box.append(h('div',{id:'tradePrev',style:'margin-top:10px;padding:10px;border:2px solid var(--ac,#3b82f6);border-radius:10px'},
       h('div',null,P.from+' oferece ',h('b',null,P.g.name+' ('+pb(P.g)+')'),' pela sua ',h('b',null,P.w.name+' ('+pb(P.w)+')'),'.'),
       h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn',type:'button',onclick:tradeAccept},'Aceitar troca'),h('button',{class:'btn ghost',type:'button',onclick:()=>{tradePrev=null;render()}},'Recusar'))));
   }
@@ -3180,6 +3186,11 @@ function viewRankingOn(){
   if(pos>=0&&list.length>1)out.push(h('div',{class:'mut',style:'text-align:center'},'Você está em '+(pos+1)+'º de '+list.length+' nessa categoria.'));
   return out;
 }
+let frCache={},frBusy=false;
+function frFetch(){
+  if(frBusy||!onOK())return;const miss=frList().filter(f=>!onL.some(x=>x.uid===f.uid)&&!frCache[f.uid]);if(!miss.length)return;
+  frBusy=true;Promise.all(miss.slice(0,20).map(f=>window.__cdc.fs.collection('profiles').doc(f.uid).get().then(dc=>{if(!dc.exists){frCache[f.uid]={n:f.n,rk:'—',ov:0,code:''};return}const x=dc.data(),q=cleanProf(JSON.parse(x.p||'{}'));if(q){q.uid=f.uid;q.code=String(x.code||'');frCache[f.uid]=q}}).catch(()=>{frCache[f.uid]={n:f.n,rk:'—',ov:0,code:''}}))).finally(()=>{frBusy=false;if(tab==='jogadores')render()});
+}
 function viewJogadoresOn(){
   onLoad();
   const my=window.__cdc.uid,hid=!!state.profile.hideOnline,out=[];
@@ -3194,12 +3205,20 @@ function viewJogadoresOn(){
   const qi=h('input',{placeholder:'Buscar jogador pelo nome','aria-label':'Buscar jogador',value:onQ});
   qi.addEventListener('input',e=>{onQ=e.target.value;const t=onQ.trim().toLowerCase();document.querySelectorAll('[data-pn]').forEach(el=>{el.style.display=!t||el.dataset.pn.includes(t)?'':'none'})});
   out.push(h('div',{class:'fld'},qi));
+  if(inbL.length)out.push(h('div',{class:'card',style:'font-weight:700'},'📬 Você tem '+inbL.length+' oferta(s) de troca. ',h('button',{class:'btn small',type:'button',onclick:()=>{tab='cartas';render();setTimeout(()=>{const e=[...document.querySelectorAll('h2')].find(x=>x.textContent==='Troca de cartas');if(e)e.scrollIntoView()},50)}},'Ver trocas')));
+  const FL=frList();
+  if(FL.length){const fc=h('div',{class:'card'},h('h2',null,'👥 Meus amigos'));
+    FL.forEach(f=>{const q=onL.find(x=>x.uid===f.uid)||frCache[f.uid];
+      fc.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,(q?q.n:f.n)+(q?' · '+q.rk+' · OVR '+q.ov:'')),
+        h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',disabled:!(q&&q.code),onclick:()=>challenge(q)},'⚔️'),h('button',{class:'btn ghost small',type:'button','aria-label':'Remover amigo',onclick:()=>frToggle(f)},'✕'))))});
+    frFetch();out.push(fc)}
+  if(frMsg)out.push(h('div',{class:'card',style:'font-weight:700'},frMsg));
   const L=onL.filter(q=>q.uid!==my).sort((a,b)=>b.up-a.up);
   if(!L.length&&!onBusy)out.push(h('div',{class:'card mut'},'Ainda não tem outros jogadores. Chama os amigos pra entrar com o Google em craquedecartas.github.io!'));
   const t=onQ.trim().toLowerCase();
   L.forEach(q=>{const c=profCard(q,q.up?'visto há '+agoTxt(q.up):'');
     c.dataset.pn=q.n.toLowerCase();if(t&&!c.dataset.pn.includes(t))c.style.display='none';
-    c.append(h('button',{class:'btn',type:'button',style:'margin-top:10px',disabled:!q.code,onclick:()=>challenge(q)},q.code?'⚔️ Desafiar':'Time incompleto'));
+    c.append(h('div',{class:'row',style:'margin-top:10px;gap:8px'},h('button',{class:'btn',type:'button',disabled:!q.code,onclick:()=>challenge(q)},q.code?'⚔️ Desafiar':'Time incompleto'),h('button',{class:'btn ghost',type:'button',onclick:()=>frToggle(q)},isFriend(q.uid)?'✓ Amigo':'➕ Amigo')));
     out.push(c)});
   return out;
 }
@@ -3254,6 +3273,37 @@ function onLoad(force){
     const L=[];sn.forEach(dc=>{try{const x=dc.data(),q=cleanProf(JSON.parse(x.p||'{}'));if(!q)return;q.uid=dc.id;q.code=typeof x.code==='string'?x.code.slice(0,5000):'';q.up=x.up&&x.up.toMillis?x.up.toMillis():0;L.push(q)}catch(e){}});
     onL=L;onAt=Date.now();
   }).catch(e=>{onErr='Não consegui carregar os jogadores agora.'+(e&&e.code==='permission-denied'?' (falta publicar as regras novas no Firebase)':'')}).finally(()=>{onBusy=false;if(tab==='jogadores'||tab==='ranking')render()});
+}
+/* ---------- AMIGOS + CAIXA DE ENTRADA (trocas online) ---------- */
+let inbL=[],inbOn=false,frMsg='';
+const frList=()=>(state.friends=Array.isArray(state.friends)?state.friends:[]);
+const isFriend=uid=>frList().some(f=>f.uid===uid);
+function frToggle(q){const L=frList(),i=L.findIndex(f=>f.uid===q.uid);if(i>=0)L.splice(i,1);else{if(L.length>=50){frMsg='Limite de 50 amigos.';return render()}L.push({uid:q.uid,n:q.n})}change()}
+function inbSend(to,k,code){const C=window.__cdc;return C.fs.collection('inbox').doc(to).collection('msgs').add({from:C.uid,fn:cl(state.profile.name,30)||'Jogador',k,code:String(code).slice(0,3000),at:C.ts()})}
+function inbDel(id){try{window.__cdc.fs.collection('inbox').doc(window.__cdc.uid).collection('msgs').doc(id).delete().catch(()=>{})}catch(e){}}
+function inbStart(){
+  if(inbOn||!onOK())return;inbOn=true;
+  window.__cdc.fs.collection('inbox').doc(window.__cdc.uid).collection('msgs').onSnapshot(sn=>{
+    const L=[];sn.forEach(dc=>{const x=dc.data()||{};L.push({id:dc.id,from:String(x.from||''),fn:cl(x.fn,30)||'Amigo',k:x.k,code:String(x.code||'')})});
+    // confirmações chegam e concluem a troca sozinhas
+    L.filter(m=>m.k==='conf').forEach(m=>{try{tradeRead(m.code)}catch(e){}inbDel(m.id)});
+    inbL=L.filter(m=>m.k==='offer');render();
+  },()=>{inbOn=false});
+}
+setTimeout(function w(){if(onOK()&&!syncPending)inbStart();else if(!inbOn)setTimeout(w,2000)},1500);
+function friendSendRow(o,ta){
+  const L=frList();
+  if(!L.length)return h('div',{class:'mut',style:'margin-top:6px'},'Adicione amigos na aba Jogadores (➕ Amigo) pra mandar a oferta direto, sem código.');
+  let to=L[0].uid;
+  const sel=h('select',{'aria-label':'Mandar para',onchange:e=>{to=e.target.value}},...L.map(f=>h('option',{value:f.uid},f.n)));
+  return h('div',{class:'row',style:'margin-top:6px;gap:6px;align-items:center'},sel,h('button',{class:'btn small',type:'button',onclick:e=>{e.target.disabled=true;inbSend(to,'offer',ta.value).then(()=>{tradeMsg='Oferta enviada para '+(L.find(f=>f.uid===to)||{}).n+'!';render()}).catch(()=>{tradeMsg='Não consegui enviar agora.';render()})}},'📨 Enviar pro amigo'));
+}
+function inbBox(box){
+  if(!inbL.length)return;
+  box.append(h('b',{style:'display:block;margin-top:14px'},'📬 Ofertas recebidas'));
+  inbL.forEach(m=>box.append(h('div',{class:'kv',style:'align-items:center'},h('span',null,'Oferta de '+m.fn),
+    h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small',type:'button',onclick:()=>{tradeRead(m.code);if(tradePrev){tradePrev.uid=m.from;tradePrev.mid=m.id;tradePrev.from=m.fn;render();const e=document.getElementById('tradePrev');if(e)e.scrollIntoView({block:'center'})}else inbDel(m.id)}},'Ver'),
+      h('button',{class:'btn ghost small',type:'button',onclick:()=>inbDel(m.id)},'Recusar')))));
 }
 function challenge(q){
   if(!q.code){fErr=q.n+' ainda não montou um time completo.';render();return}
