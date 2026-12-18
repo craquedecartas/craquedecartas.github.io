@@ -14,6 +14,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<meta name="google-adsense-account" content="ca-pub-1954096004290205">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1954096004290205" crossorigin="anonymous" data-ad-frequency-hint="60s"></script>
 </head>
 <body>
 <style>
@@ -974,13 +976,13 @@ function inviteCard(){return h('div',{class:'card'},h('h2',null,'📣 Chame os a
     h('a',{class:'btn ghost',href:'https://wa.me/?text='+encodeURIComponent('Bora jogar Craque de Cartas? ⚽🃏 '+GAME_URL),target:'_blank',rel:'noopener'},'WhatsApp')),
   invMsg?h('div',{style:'margin-top:8px;font-weight:700;overflow-wrap:anywhere'},invMsg):null)}
 /* ---------- ANÚNCIOS (desligados até ter o código do AdSense) ---------- */
-const ADS_CLIENT=''; /* ex.: 'ca-pub-1234567890123456' — deixe vazio para desligar */
+const ADS_CLIENT='ca-pub-1954096004290205'; /* ex.: 'ca-pub-1234567890123456' — deixe vazio para desligar */
 const ADS_SLOT='';   /* id do bloco do banner do rodapé */
 const AD_REWARD=30,AD_MAX=3;
 let adReady=false,adMsg='';
 if(ADS_CLIENT&&!window.claude?.hot){try{
-  const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS_CLIENT;
-  sc.setAttribute('data-ad-frequency-hint','60s');document.head.append(sc);
+  if(!document.querySelector('script[src*="adsbygoogle.js"]')){const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS_CLIENT;
+  sc.setAttribute('data-ad-frequency-hint','60s');document.head.append(sc)}
   window.adsbygoogle=window.adsbygoogle||[];window.adBreak=window.adConfig=function(o){adsbygoogle.push(o)};
   adConfig({preloadAdBreaks:'on',sound:'on',onReady:()=>{adReady=true}});
   if(ADS_SLOT)addEventListener('load',()=>{const f=document.getElementById('status');if(!f)return;const ins=document.createElement('ins');ins.className='adsbygoogle';ins.style.cssText='display:block;max-width:760px;margin:8px auto;min-height:60px';ins.setAttribute('data-ad-client',ADS_CLIENT);ins.setAttribute('data-ad-slot',ADS_SLOT);ins.setAttribute('data-ad-format','horizontal');ins.setAttribute('data-full-width-responsive','true');f.after(ins);try{adsbygoogle.push({})}catch(e){}});
