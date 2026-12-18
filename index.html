@@ -254,6 +254,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+ {id:'n2026-12-18-kits',d:'18/12/2026',t:'👕 Mais uniformes',i:['Em Meu clube (aba Time) agora tem 9 modelos de camisa: listras, faixas, faixa no peito, diagonal, meio a meio, xadrez, ombros e risca fina.','Também tem 16 combinações de cores prontas, número na camisa e o botão ⇄ Inverter as cores.']},
  {id:'n2026-12-18-convite',d:'18/12/2026',t:'📣 Convide os amigos',i:['Na aba Jogadores tem o botão Convidar amigos, que manda o link do jogo pelo zap ou por onde você quiser.','E no rodapé agora tem a página de Privacidade, explicando quais dados o jogo guarda.']},
  {id:'n2026-12-18-amigos',d:'18/12/2026',t:'👥 Amigos e trocas online',i:['Na aba Jogadores, toque em ➕ Amigo pra adicionar alguém. Seus amigos ficam numa lista no topo, com desafio rápido.','Nas trocas de cartas, a oferta pode ir direto pro amigo (📨 Enviar pro amigo), sem copiar código.','Quem recebe vê em 📬 Ofertas recebidas, aceita, e a troca conclui sozinha dos dois lados.']},
  {id:'n2026-12-18-online',d:'18/12/2026',t:'🌍 Jogo online!',i:['Quem entra com o Google aparece no Ranking mundial (top 100).','Na aba Jogadores dá pra ver o perfil de todo mundo e tocar em ⚔️ Desafiar: a partida usa o time salvo da pessoa, sem precisar de código nem estar online.','É amistoso: não vale pontos nem baús. Quer sumir da lista? Use Ocultar meu perfil.']},
@@ -917,7 +918,7 @@ function viewInicio(){
   v.push(resultsCard('Amistosos com amigos',(state.friend&&state.friend.l)||[],'Ainda sem amistosos. Duele com um amigo na aba Time (Duelo com amigo).'));
   {
     const tc=teamCalc(),dk=deck(),rk=rankOf(dk.pts);
-    v.push(h('div',{class:'card'},h('div',{class:'row',style:'margin-bottom:8px'},crestEl(dk),h('h2',{style:'margin:0'},teamName(dk)),shirtEl(kitOf(dk).c1,kitOf(dk).c2,36)),
+    v.push(h('div',{class:'card'},h('div',{class:'row',style:'margin-bottom:8px'},crestEl(dk),h('h2',{style:'margin:0'},teamName(dk)),kitSh(kitOf(dk),36)),
       h('div',{class:'kv'},h('span',null,'Formação'),h('span',null,FORMS.find(f=>f.id===dk.lineup.f).n)),
       h('div',{class:'kv'},h('span',null,'Overall do time'),h('span',null,tc.filled?tc.ovr+(tc.filled<11?' (faltam '+(11-tc.filled)+')':''):'monte na aba Time')),
       h('div',{class:'kv'},h('span',null,'Pontos / ranking'),h('span',null,dk.pts+' · '+rk.name)),
@@ -1300,15 +1301,39 @@ function duoCalc(pl){const ids=new Set(pl.filter(Boolean).map(p=>p.id));const on
 let duoOpen=false;
 /* ---------- UNIFORME ---------- */
 function kitOf(d){d.team=d.team||{name:'',crest:''};return d.team.kit=d.team.kit||{c1:'#a3e635',c2:'#14532d'}}
-function shirtEl(c1,c2,sz){const s=se('svg',{viewBox:'0 0 48 48',width:sz,height:sz,'aria-hidden':'true'});
-  s.append(se('path',{d:'M16 6 L24 9 L32 6 L44 12 L40 22 L35 20 L35 44 L13 44 L13 20 L8 22 L4 12 Z',fill:c1,stroke:'rgba(0,0,0,.35)','stroke-width':1}),
-    se('path',{d:'M16 6 L4 12 L8 22 L13 20 Z',fill:c2}),se('path',{d:'M32 6 L44 12 L40 22 L35 20 Z',fill:c2}),
-    se('path',{d:'M19 7 Q24 13 29 7',fill:'none',stroke:c2,'stroke-width':2.5}),se('rect',{x:13,y:38,width:22,height:3,fill:c2}));return s}
+const KIT_PAT=[['lisa','Lisa'],['listras','Listras'],['faixas','Faixas'],['faixa','Faixa no peito'],['diagonal','Diagonal'],['metade','Meio a meio'],['xadrez','Xadrez'],['ombros','Ombros'],['pinstripe','Risca fina']];
+const KIT_PRE=[['#a3e635','#14532d'],['#ffffff','#111827'],['#111827','#facc15'],['#dc2626','#111827'],['#dc2626','#ffffff'],['#1d4ed8','#ffffff'],['#0ea5e9','#ffffff'],['#16a34a','#ffffff'],['#facc15','#166534'],['#7c3aed','#facc15'],['#f97316','#111827'],['#ec4899','#111827'],['#6b7280','#f9fafb'],['#7f1d1d','#fde68a'],['#0f766e','#fef3c7'],['#1e3a8a','#dc2626']];
+let kitSeq=0;
+function shirtEl(c1,c2,sz,pt,num){const s=se('svg',{viewBox:'0 0 48 48',width:sz,height:sz,'aria-hidden':'true'}),id='kc'+(++kitSeq);
+  const body='M16 6 L24 9 L32 6 L44 12 L40 22 L35 20 L35 44 L13 44 L13 20 L8 22 L4 12 Z';
+  const cp=se('clipPath',{id});cp.append(se('path',{d:body}));const df=se('defs');df.append(cp);s.append(df);
+  s.append(se('path',{d:body,fill:c1}));
+  const g=se('g',{'clip-path':'url(#'+id+')'}),R=(x,y,w,hh)=>g.append(se('rect',{x,y,width:w,height:hh,fill:c2}));
+  if(pt==='listras')[15,23,31].forEach(x=>R(x,0,4,48));
+  else if(pt==='faixas')[14,24,34].forEach(y=>R(0,y,48,4));
+  else if(pt==='faixa')R(0,20,48,7);
+  else if(pt==='diagonal')g.append(se('path',{d:'M8 6 L16 6 L44 44 L36 44 Z',fill:c2}));
+  else if(pt==='metade')R(24,0,24,48);
+  else if(pt==='xadrez'){for(let x=0;x<48;x+=6)for(let y=0;y<48;y+=6)if((x+y)/6%2===0)R(x,y,6,6)}
+  else if(pt==='ombros')R(0,0,48,13);
+  else if(pt==='pinstripe')for(let x=14;x<36;x+=4)R(x,0,1,48);
+  s.append(g);
+  s.append(se('path',{d:'M16 6 L4 12 L8 22 L13 20 Z',fill:c2}),se('path',{d:'M32 6 L44 12 L40 22 L35 20 Z',fill:c2}),
+    se('path',{d:'M19 7 Q24 13 29 7',fill:'none',stroke:c2,'stroke-width':2.5}),se('rect',{x:13,y:38,width:22,height:3,fill:c2}),
+    se('path',{d:body,fill:'none',stroke:'rgba(0,0,0,.35)','stroke-width':1}));
+  if(num){const t=se('text',{x:24,y:33,'text-anchor':'middle','font-size':13,'font-weight':900,fill:pt&&pt!=='lisa'?'#fff':c2,stroke:pt&&pt!=='lisa'?'#000':'none','stroke-width':pt&&pt!=='lisa'?.6:0,'font-family':'system-ui,sans-serif'});t.textContent=String(num);s.append(t)}
+  return s}
+const kitSh=(k,sz)=>shirtEl(k.c1,k.c2,sz,k.p,k.n);
 function kitRow(d){const k=kitOf(d);
   const i1=h('input',{type:'color',value:k.c1,'aria-label':'Cor da camisa',style:'width:46px;height:36px;padding:2px',onchange:e=>{k.c1=e.target.value;change()}});
   const i2=h('input',{type:'color',value:k.c2,'aria-label':'Cor dos detalhes',style:'width:46px;height:36px;padding:2px',onchange:e=>{k.c2=e.target.value;change()}});
-  return h('div',{class:'row',style:'margin-top:12px;align-items:center'},shirtEl(k.c1,k.c2,48),h('label',{class:'mut row'},'Camisa ',i1),h('label',{class:'mut row'},'Detalhes ',i2));}
-function kitIcon(name){try{const d=deck();if(name!==teamName(d))return null;const k=kitOf(d);return h('div',{style:'display:flex;justify-content:center'},shirtEl(k.c1,k.c2,34))}catch(e){return null}}
+  const ni=h('input',{type:'number',min:0,max:99,value:k.n||'',placeholder:'nº','aria-label':'Número da camisa',style:'width:64px',onchange:e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));k.n=v||'';change()}});
+  const pats=h('div',{class:'row',style:'gap:6px;margin-top:10px;flex-wrap:wrap'},...KIT_PAT.map(([id,nm])=>h('button',{type:'button',class:'btn small'+((k.p||'lisa')===id?'':' ghost'),title:nm,'aria-label':'Modelo '+nm,style:'padding:4px 6px;display:flex;flex-direction:column;align-items:center;font-size:11px',onclick:()=>{k.p=id;change()}},shirtEl(k.c1,k.c2,30,id),nm)));
+  const pres=h('div',{class:'row',style:'gap:6px;margin-top:10px;flex-wrap:wrap'},...KIT_PRE.map(([a,b])=>h('button',{type:'button',class:'btn ghost small','aria-label':'Cores prontas',style:'padding:3px',onclick:()=>{k.c1=a;k.c2=b;change()}},shirtEl(a,b,26,k.p))));
+  return h('div',{style:'margin-top:12px'},h('div',{class:'row',style:'align-items:center'},kitSh(k,56),h('label',{class:'mut row'},'Camisa ',i1),h('label',{class:'mut row'},'Detalhes ',i2),h('label',{class:'mut row'},'Número ',ni),
+    h('button',{class:'btn ghost small',type:'button',onclick:()=>{k.c1=k.c2;k.c2=i1.value;change()}},'⇄ Inverter')),
+    h('div',{class:'mut',style:'margin-top:8px'},'Modelo'),pats,h('div',{class:'mut',style:'margin-top:8px'},'Cores prontas'),pres);}
+function kitIcon(name){try{const d=deck();if(name!==teamName(d))return null;const k=kitOf(d);return h('div',{style:'display:flex;justify-content:center'},kitSh(k,34))}catch(e){return null}}
 /* ---------- LIGA DE PONTOS CORRIDOS ---------- */
 const LG_PRIZE=[[400,'o'],[220,'p'],[120,'m']],LG_RD=7;
 let lgMsg='';
