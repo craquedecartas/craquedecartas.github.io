@@ -312,7 +312,7 @@ btn.addEventListener('click',open);
 <script>
 (function(){
 /* Configuração pública do Firebase (não é segredo). Deixe null para desligar a nuvem. */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyCnU3vA68_PBRWol3yTI2aUygS4sPT_m8g",authDomain:"craque-de-cartas.firebaseapp.com",projectId:"craque-de-cartas",storageBucket:"craque-de-cartas.firebasestorage.app",messagingSenderId:"604912707726",appId:"1:604912707726:web:de980ae11a0f2457c401df"};
 if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
 firebase.initializeApp(FB_CONFIG);
