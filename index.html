@@ -323,6 +323,8 @@ btn.addEventListener('click',open);
 (function(){
 /* Configuração pública do Firebase (não é segredo). Deixe null para desligar a nuvem. */
 const FB_CONFIG={apiKey:"AIzaSyCnU3vA68_PBRWol3yTI2aUygS4sPT_m8g",authDomain:"craque-de-cartas.firebaseapp.com",projectId:"craque-de-cartas",storageBucket:"craque-de-cartas.firebasestorage.app",messagingSenderId:"604912707726",appId:"1:604912707726:web:de980ae11a0f2457c401df"};
+/* ID do cliente OAuth (Web client) para o login direto do Google, que não passa pelo firebaseapp.com */
+const GOOGLE_CLIENT_ID='';
 const OWNER_UID='XV4M3inTSPSjjpZp9wneIw5V3HM2'; /* conta do criador do jogo */
 if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
@@ -351,7 +353,19 @@ const paint=(u,msg)=>{
         if(e&&/popup|environment/.test(e.code||''))auth.signInWithRedirect(p);
         else if(!(e&&e.code==='auth/cancelled-popup-request'))paint(null,'Não deu pra entrar agora ('+((e&&e.code)||'erro')+'). Tente de novo ou abra o site direto no Safari/Chrome.')})}}
   box.append(t,b);bar.append(box);
+  if(!u&&GOOGLE_CLIENT_ID){const g=document.createElement('div');g.style.cssText='margin-top:8px';bar.append(g);gisBtn(g)}
 };
+let gisP=null;
+function gisBtn(el){
+  gisP=gisP||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=no;document.head.append(sc)});
+  gisP.then(()=>{
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>{
+      auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).then(()=>location.reload()).catch(e=>paint(null,'Não deu pra entrar ('+((e&&e.code)||'erro')+').'))}});
+    const lb=document.createElement('div');lb.className='cb';lb.style.cssText='font-size:12px;margin-bottom:6px';lb.textContent='O botão acima não abriu? Use este:';
+    el.append(lb);const bx=document.createElement('div');el.append(bx);
+    google.accounts.id.renderButton(bx,{theme:'filled_blue',size:'large',text:'signin_with',locale:'pt-BR'});
+  }).catch(()=>{});
+}
 auth.onAuthStateChanged(u=>paint(u));
 ready.then(u=>{if(u)window.__cdc={fs,uid:u.uid,owner:u.uid===OWNER_UID,ts:()=>firebase.firestore.FieldValue.serverTimestamp()}});
 }catch(e){}
