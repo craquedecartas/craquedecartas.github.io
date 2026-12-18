@@ -255,6 +255,7 @@ header h1,header .sub{padding-right:150px}
 (function(){
 /* NOVIDADES: a cada atualização, adicionar uma entrada NOVA no topo da lista (id único). */
 const NEWS=[
+{id:'n2026-12-18-cansaco',d:'18/12',t:'🔋 Cansaço mais leve',i:['Cada jogo agora cansa 8% (antes 12%).','A recuperação ficou 3 vezes mais rápida: 6% por hora. De um dia pro outro o time volta descansado.']},
 {id:'n2026-12-18-beta',d:'18/12',t:'🧪 Presente dos testadores',i:['Quem jogou a fase beta ganhou a insígnia Testador Beta.','E também uma carta exclusiva: Pioneiro Beta (MEI, 87 de geral), que nunca vai sair em baú.']},
  {id:'n2026-12-18-passe',d:'18/12/2026',t:'🎟️ Passe da Temporada',i:['Novo no Início: 30 níveis por temporada, com prêmio em cada um (moedas, baús e coisas exclusivas).','Você ganha XP vencendo duelos, fazendo missões, quiz, abrindo baús, jogando liga, torneio e com amigos.','Nível 10: título Craque da Temporada. Nível 20: moldura animada. Nível 25: fundo exclusivo. Nível 30: carta especial da temporada (OVR 88).']},
  {id:'n2026-12-18-aovivo',d:'18/12/2026',t:'🎮 Partida ao vivo com amigo',i:['Na aba Jogadores, em Meus amigos, toque em 🎮 pra chamar um amigo pra jogar ao vivo.','Os dois assistem ao mesmo jogo ao mesmo tempo. No intervalo cada um escolhe a tática (Atacar, Equilibrar ou Segurar), e isso muda o 2º tempo.','O ⚔️ continua sendo o desafio rápido contra o time salvo.']},
@@ -2735,9 +2736,9 @@ function coachCards(t,d){
   return out;
 }
 /* ---------- BANCO E CANSAÇO ---------- */
-function fatGet(id){const d=state.deck,f=d&&d.fat&&d.fat[id];if(!f)return 0;return Math.max(0,Math.round(f.v-(Date.now()-f.ts)/36e5*2))}
+function fatGet(id){const d=state.deck,f=d&&d.fat&&d.fat[id];if(!f)return 0;return Math.max(0,Math.round(f.v-(Date.now()-f.ts)/36e5*6))}
 function fatPen(p){const f=fatGet(p.id);return f<40?0:Math.min(6,Math.ceil((f-40)/10))}
-function fatAdd(pl){const d=deck();d.fat=d.fat||{};const now=Date.now();Object.keys(d.fat).forEach(k=>{if(fatGet(k)<=0)delete d.fat[k]});pl.forEach(p=>{if(p)d.fat[p.id]={v:Math.min(100,fatGet(p.id)+12),ts:now}})}
+function fatAdd(pl){const d=deck();d.fat=d.fat||{};const now=Date.now();Object.keys(d.fat).forEach(k=>{if(fatGet(k)<=0)delete d.fat[k]});pl.forEach(p=>{if(p)d.fat[p.id]={v:Math.min(100,fatGet(p.id)+8),ts:now}})}
 let benchOpen=false,benchMsg='';
 function benchIds(d){const inL=new Set(d.lineup.slots.filter(Boolean));d.bench=(d.bench||[]).filter(id=>d.owned.includes(id)&&!inL.has(id)).slice(0,5);return d.bench}
 function benchAuto(){const d=deck(),inL=new Set(d.lineup.slots.filter(Boolean));
@@ -2755,7 +2756,7 @@ function benchCard(t,d){
     h('button',{class:'btn ghost small',type:'button','aria-expanded':String(benchOpen),onclick:()=>{benchOpen=!benchOpen;render()}},benchOpen?'Recolher ▲':'Expandir ▼')),
     h('div',{class:'kv'},h('span',null,'Titular mais cansado'),h('span',null,tired.length&&tired[0].f>0?tired[0].p.name+' · '+tired[0].f+'%':'Todos descansados')));
   if(benchOpen){
-    box.append(h('div',{class:'mut',style:'margin:6px 0'},'Cada jogo contra a IA, no torneio ou na liga cansa os 11 titulares em 12%. O cansaço cai 2% por hora. Com 40% ou mais o jogador rende menos (até -6) e aparece com 🪫 no campo. Faça rodízio com o banco.'),
+    box.append(h('div',{class:'mut',style:'margin:6px 0'},'Cada jogo contra a IA, no torneio ou na liga cansa os 11 titulares em 8%. O cansaço cai 6% por hora. Com 40% ou mais o jogador rende menos (até -6) e aparece com 🪫 no campo. Faça rodízio com o banco.'),
       h('b',{style:'display:block;margin-top:8px'},'Titulares'),...tired.map(x=>row(x.p,x.f)),
       h('b',{style:'display:block;margin-top:10px'},'Banco ('+B.length+'/5)'),...(B.length?B.map(id=>{const p=pById(id);return p?row(p,fatGet(id)):null}):[h('div',{class:'mut'},'Banco vazio. Toque em Montar banco.')]));
   }
