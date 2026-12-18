@@ -313,13 +313,14 @@ btn.addEventListener('click',open);
 (function(){
 /* Configuração pública do Firebase (não é segredo). Deixe null para desligar a nuvem. */
 const FB_CONFIG={apiKey:"AIzaSyCnU3vA68_PBRWol3yTI2aUygS4sPT_m8g",authDomain:"craque-de-cartas.firebaseapp.com",projectId:"craque-de-cartas",storageBucket:"craque-de-cartas.firebasestorage.app",messagingSenderId:"604912707726",appId:"1:604912707726:web:de980ae11a0f2457c401df"};
+const OWNER_UID='XV4M3inTSPSjjpZp9wneIw5V3HM2'; /* conta do criador do jogo */
 if(window.claude||!FB_CONFIG||!window.firebase)return;
 try{
 firebase.initializeApp(FB_CONFIG);
 const auth=firebase.auth(),fs=firebase.firestore();
 const ready=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u)})});
 window.claude={use:async k=>{
-  if(k==='user'){const u=await ready;return u?{id:async()=>u.uid,isOwner:async()=>false}:null}
+  if(k==='user'){const u=await ready;return u?{id:async()=>u.uid,isOwner:async()=>u.uid===OWNER_UID}:null}
   if(k==='db'){const u=await ready;return u?{doc:()=>fs.doc('saves/'+u.uid)}:null}
   return null;
 }};
